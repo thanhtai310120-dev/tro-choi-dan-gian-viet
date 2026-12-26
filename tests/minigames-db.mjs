@@ -130,20 +130,45 @@ const uuid = () => crypto.randomUUID()
   ok(Number(tot[h] ?? 0) === won - Number(r.jackpot_paid), `tổng xu đã ăn chỉ cộng tiền ăn, thua không trừ (${tot[h] ?? 0})`)
   ok(xuH === exp, `Rồng Hổ: trúng ${r.keys.join(', ')} → ví ${xuH} xu, đúng như phải trả`)
 
-  // Jackpot Đu Quay: ra Pháo hoa thì người đặt nhiều nhất nhận nửa hũ.
+  // Ra Pháo hoa không còn ăn hũ: hũ chỉ chia mỗi 12 giờ.
   await q(`update mg.config set jackpot = 10000 where game='dq'`)
   const j = await mkUser(); await asUser(db, j); await q(`select public.wallet_get()`)
   const sj = { start_s: 5000000000 } // một ván riêng chưa bốc
   await q(`select mg.credit($1, -500, 'bet', 'bet:jp')`, [j])
   await q(`insert into mg.bets (id, user_id, game, start_s, choice, amount, name) values ($1, $2, 'dq', $3, 'bc', 500, 'J')`, [uuid(), j, sj.start_s])
-  // Ép kết quả Pháo hoa: đặt xác suất Pháo hoa 100% tạm thời.
   const old = (await q(`select payload from mg.config where game='dq'`))[0].payload
-  const forced = { ...old, slots: old.slots.map((x) => ({ ...x, p: x.k === 'ph' ? 10000 : 0 })) }
-  await q(`update mg.config set payload = $1 where game='dq'`, [forced])
+  await q(`update mg.config set payload = $1 where game='dq'`, [{ ...old, slots: old.slots.map((x) => ({ ...x, p: x.k === 'ph' ? 10000 : 0 })) }])
   const rj = (await q(`select mg.resolve('dq', $1) r`, [sj.start_s]))[0].r
   await q(`update mg.config set payload = $1 where game='dq'`, [old])
+  await q(`delete from mg.bets where start_s = $1`, [sj.start_s])
   const xuJ = Number((await q(`select xu from public.wallets where user_id=$1`, [j]))[0].xu)
-  ok(rj.k === 'ph' && Number(rj.jackpot_paid) === 5002 && xuJ === 500 + 5002, `Jackpot: ra Pháo hoa, nhận ${rj.jackpot_paid} xu từ hũ`)
+  ok(rj.k === 'ph' && Number(rj.jackpot_paid) === 0 && xuJ === 500, 'ra Pháo hoa: không ai ăn hũ ngay')
+
+  // Hũ 12 giờ: chia theo tỉ lệ tổng cược của mốc đã hết.
+  const cur = Number((await q(`select mg.win_start(mg.now_s()) w`))[0].w)
+  ok((cur + 25200) % 43200 === 0, 'mốc 12 giờ bắt đầu lúc 0h hoặc 12h giờ Việt Nam')
+  const W = cur - 43200 * 3
+  await q(`delete from mg.bets where game='rh' and start_s >= $1 and start_s < $2`, [W, W + 43200])
+  await q(`delete from mg.jp_payouts where game='rh' and window_s = $1`, [W])
+  await q(`update mg.config set jackpot = 10001 where game='rh'`)
+  const p1 = await mkUser(), p2 = await mkUser()
+  for (const x of [p1, p2]) { await asUser(db, x); await q(`select public.wallet_get()`) }
+  const ins = (u, st, amt, ch) => q(`insert into mg.bets (id, user_id, game, start_s, choice, amount, name, payout) values ($1, $2, 'rh', $3, $4, $5, 'P', 0)`, [uuid(), u, st, ch, amt])
+  await ins(p1, W + 100, 1000, 'r'); await ins(p1, W + 4000, 2000, 'h'); await ins(p2, W + 43000, 1000, 'w5')
+  await q(`select mg.jp_settle('rh')`); await q(`select mg.jp_settle('rh')`)
+  const xp = async (u) => Number((await q(`select xu from public.wallets where user_id=$1`, [u]))[0].xu)
+  const pot = Number((await q(`select jackpot from mg.config where game='rh'`))[0].jackpot)
+  ok(await xp(p1) === 1000 + 7500 && await xp(p2) === 1000 + 2500, 'chia hũ 10.001 xu theo cược 3.000 : 1.000 → 7.500 và 2.500, gọi hai lần vẫn chia một lần')
+  ok(pot === 1, 'phần lẻ còn lại trong hũ')
+  const row = (await q(`select pot, total, players from mg.jp_payouts where game='rh' and window_s=$1`, [W]))[0]
+  ok(Number(row.pot) === 10000 && Number(row.total) === 4000 && row.players === 2, 'ghi lại lần chia hũ')
+  await asUser(db, p1)
+  const rsP = (await q(`select public.round_state('rh') s`))[0].s
+  ok(Array.isArray(rsP.bettors) && rsP.win_e - rsP.win_s === 43200 && rsP.last_jp && rsP.my_jp, 'trạng thái ván có bảng Top đặt cược và lần chia hũ gần nhất')
+  await asUser(db, h)
+  const rsH = (await q(`select public.round_state('rh') s`))[0].s
+  const meH = rsH.bettors.find((x) => x.uid === h)
+  ok(meH && Number(meH.amount) >= 11000, `Top đặt cược cộng đủ tiền cược trong 12 giờ (${meH?.amount})`)
 
   // Thắng thua các trò khác: có giới hạn, gửi trùng không cộng hai lần.
   const g = await mkUser(); await asUser(db, g); await q(`select public.wallet_get()`)

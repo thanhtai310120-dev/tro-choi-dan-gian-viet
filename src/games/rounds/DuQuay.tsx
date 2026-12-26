@@ -10,7 +10,7 @@ import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, Resu
 const W = 390, H = 404, CX = 195, CY = 195, R = 140
 
 export function DuQuay() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, totals } = useRound('dq')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now } = useRound('dq')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
@@ -93,13 +93,13 @@ export function DuQuay() {
         <span className="flex min-w-0 gap-1 overflow-hidden">{recent.map((r, i) => <span key={i} title={name(r.k)} className={`grid size-7 shrink-0 place-items-center rounded-full bg-[#fff8ea] ${i === 0 && shown ? 'shadow-[0_0_0_2px_#fff2b8,0_0_10px_#ffd56a]' : 'shadow-[inset_0_0_0_1px_#b8862f]'}`}><MonArt k={r.k} size={22} /></span>)}</span>
       </div>
 
-      <LivePanel st={st} online={online} totals={totals} label={(k) => trays.find((t) => t.k === k)?.name ?? name(k)} />
+      <LivePanel st={st} online={online} now={now} label={(k) => trays.find((t) => t.k === k)?.name ?? name(k)} />
 
       {shown && <ResultCard icon={<MonArt k={result!.k} size={50} />} left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : `Ra ${name(result!.k)}`}
-        line={result!.k === 'ph' ? `Pháo hoa: không món nào trúng${result!.jackpot_paid ? ` · hũ Jackpot trả ${fmt(result!.jackpot_paid)} xu` : ''}` : `${name(result!.k)} ${mulText(result!.mul)}${stake ? ` · bạn đặt ${fmt(stake)} xu` : ''}`}
+        line={result!.k === 'ph' ? 'Pháo hoa: không món nào trúng' : `${name(result!.k)} ${mulText(result!.mul)}${stake ? ` · bạn đặt ${fmt(stake)} xu` : ''}`}
         sub="Kết quả do máy chủ bốc sau khi hết giờ đặt cược" />}
-      {odds && <Odds slots={st.config.slots ?? []} trays={trays} share={st.config.jackpot_share ?? 0} onClose={() => setOdds(false)} />}
+      {odds && <Odds slots={st.config.slots ?? []} trays={trays} onClose={() => setOdds(false)} />}
       {hist && <HistoryModal game="dq" onClose={() => setHist(false)} render={(c, r) => `${c.split(',').map((k) => trays.find((t) => t.k === k)?.name ?? name(k)).join(', ')}${r ? ` → ${name((r as { k: string }).k)}` : ''}`} />}
     </main>
   )
@@ -124,7 +124,7 @@ function Cabin({ s, i, n, bet, lit, dim, disabled, onBet }: { s: DQSlot; i: numb
   )
 }
 
-function Odds({ slots, trays, share, onClose }: { slots: DQSlot[]; trays: { k: string; name: string; mul: number; keys: string[] }[]; share: number; onClose: () => void }) {
+function Odds({ slots, trays, onClose }: { slots: DQSlot[]; trays: { k: string; name: string; mul: number; keys: string[] }[]; onClose: () => void }) {
   const p = (k: string) => slots.find((s) => s.k === k)?.p ?? 0
   return (
     <Modal title="Bảng xác suất Đu Quay" onClose={onClose}>
@@ -138,7 +138,7 @@ function Odds({ slots, trays, share, onClose }: { slots: DQSlot[]; trays: { k: s
             <tr key={t.k} className="border-t border-[#b8862f33]"><td className="py-1.5">{t.name} <span className="text-xs text-muted">({t.keys.map((k) => slots.find((s) => s.k === k)?.name ?? k).join(', ')})</span></td>
               <td className="text-right font-extrabold">{mulText(t.mul)}</td><td className="text-right">{(q / 100).toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{Math.round(t.mul * q / 100)}%</td></tr>) })}</tbody>
       </table>
-      <p className="mt-3 text-xs text-muted">Mỗi ván 1% tổng tiền cược được dồn vào hũ Jackpot. Khi ra Pháo hoa, người đặt nhiều xu nhất ván đó nhận {Math.round(share * 100)}% hũ. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
+      <p className="mt-3 text-xs text-muted">Mỗi ván 1% tổng tiền cược được dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho mọi người đã cược trong 12 giờ trước đó, theo tỉ lệ tổng xu cược của mỗi người. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
     </Modal>
   )
 }

@@ -21,6 +21,11 @@ export interface RoundState {
   players?: { name: string; amount: number; payout: number | null }[]
   top?: { name: string; won: number }[]
   road?: string[]
+  /** Mốc 12 giờ đang chạy (giây epoch) và tổng xu cược của mọi người trong mốc. */
+  win_s?: number; win_e?: number; win_total?: number
+  bettors?: { uid: string; name: string; amount: number }[]
+  last_jp?: { window_s: number; pot: number; total: number; players: number } | null
+  my_jp?: { window_s: number; xu: number } | null
 }
 
 export function useRound(game: Game) {
@@ -44,6 +49,17 @@ export function useRound(game: Game) {
         // Đang có cược chưa được máy chủ xác nhận: giữ phần cược và số xu đang hiện để khỏi nhảy số.
         setSt((old) => (old && old.start_s === s.start_s ? { ...s, mine: old.mine, xu: old.xu } : s))
       } else { setSt(s); useWallet.getState().set(Number(s.xu)) }
+      // Vừa được chia hũ Jackpot của mốc 12 giờ trước: báo một lần.
+      const jp = s.my_jp
+      if (jp && Number(jp.xu) > 0) {
+        const key = `jp-seen-${game}`
+        let seen = ''
+        try { seen = localStorage.getItem(key) ?? '' } catch { /* bỏ qua */ }
+        if (seen !== String(jp.window_s)) {
+          try { localStorage.setItem(key, String(jp.window_s)) } catch { /* bỏ qua */ }
+          sfx.win(); toast(`Hũ Jackpot vừa chia: bạn nhận +${Math.round(Number(jp.xu)).toLocaleString('vi-VN')} xu`, 'good')
+        }
+      }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { busy.current = false }
   }, [game])
 
@@ -92,7 +108,6 @@ export function useRound(game: Game) {
 
   // Ai đang mở trò này (kênh hiện diện của Supabase Realtime).
   const [online, setOnline] = useState<{ uid: string; name: string }[]>([])
-  const [totals, setTotals] = useState<Record<string, number>>({})
   useEffect(() => {
     let ch: RealtimeChannel | null = null, dead = false
     void connect().then(async (c) => {
@@ -110,17 +125,7 @@ export function useRound(game: Game) {
     return () => { dead = true; if (ch) void ch.unsubscribe() }
   }, [game])
 
-  // Tổng xu đã ăn (cộng dồn mọi ván, thua không trừ) của những người đang mở trò.
-  const ids = online.map((o) => o.uid).filter((x) => /^[0-9a-f-]{36}$/.test(x)).sort().join(',')
-  const resultIn = !!result
-  useEffect(() => {
-    if (!ids) return
-    const get = () => void rpc<Record<string, number>>('round_totals', { p_game: game, p_ids: ids.split(',') }).then(setTotals).catch(() => undefined)
-    get(); const i = setInterval(get, 8000)
-    return () => clearInterval(i)
-  }, [ids, game, resultIn])
-
-  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online, totals }
+  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online }
 }
 
 export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

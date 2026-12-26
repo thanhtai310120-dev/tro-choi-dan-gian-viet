@@ -185,14 +185,17 @@ await section('minigames', async () => {
 
   const r = await open(390, 844, { name: 'Trâm', muteAll: true }, '#rh')
   await r.waitForFunction(() => /Đặt cược · [3-5]s/.test(document.body.innerText), null, { timeout: 20000 })
-  await r.click('button[aria-label^="Rồng thắng"]'); await r.click('button[aria-label^="Hổ thắng"]')
+  await r.click('button[aria-label^="Rồng thắng"]') // mức cược nhỏ nhất của Rồng Hổ là 1.000 xu = cả ví mới
   await r.waitForSelector('[role=status] >> text=Ván sau', { timeout: 20000 })
   const cards = await r.locator('.felt .pcard:not(.back)').count()
   ok(cards === 9, `Rồng Hổ: lật đủ 9 lá (${cards})`)
   const ruid = await r.evaluate(() => JSON.parse(localStorage.getItem('loto-auth') ?? '{}').user?.id)
   const rr = (await db.query(`select w.xu, (select result from mg.rounds where game='rh' order by start_s desc limit 1) res from public.wallets w where w.user_id = $1`, [ruid])).rows[0]
-  const want = 1000 - 100 + (rr.res.win === 'd' ? 0 : 100)
+  const want = rr.res.win === 'r' ? 2000 : 0
   ok(Number(rr.xu) === want, `Rồng Hổ: ra ${rr.res.win}, ví ${rr.xu} xu đúng như phải trả`)
+  const top = await r.evaluate(() => document.querySelector('[aria-label="Top đặt cược 12 giờ"]')?.innerText ?? '')
+  ok(/Trâm/.test(top) && /1\.000/.test(top), 'Top đặt cược 12 giờ có tên và tổng xu đã cược')
+  await r.screenshot({ path: '/tmp/rh-top.png', fullPage: true })
   await r.context().close()
 
   // Quản trị: tài khoản Tài vào được, tổng xác suất sai thì không lưu, xuất CSV.

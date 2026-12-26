@@ -21,7 +21,7 @@ export const RH_NAME: Record<string, string> = { r: 'Rồng thắng', h: 'Hổ t
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, totals } = useRound('rh')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now } = useRound('rh')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -90,11 +90,11 @@ export function RongHo() {
         </div>
       </section>
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b></> : can ? 'Chọn mức cược ở dưới rồi bấm vào ô để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
-      <LivePanel st={st} online={online} totals={totals} label={(k) => RH_NAME[k] ?? k} />
+      <LivePanel st={st} online={online} now={now} label={(k) => RH_NAME[k] ?? k} />
 
       {shown ? <ResultCard left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : result!.win === 'd' ? 'Hai bên hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng`}
-        line={`${result!.win === 'd' ? 'Hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng bằng ${HAND[Math.max(result!.rc, result!.hc)]}`}${stake ? ` · trúng ${result!.keys.filter((k) => st.mine[k]).length} ô` : ''}${result!.jackpot_paid ? ` · Jackpot trả ${fmt(result!.jackpot_paid)} xu` : ''}`}
+        line={`${result!.win === 'd' ? 'Hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng bằng ${HAND[Math.max(result!.rc, result!.hc)]}`}${stake ? ` · trúng ${result!.keys.filter((k) => st.mine[k]).length} ô` : ''}`}
         sub="Bài do máy chủ chia sau khi hết giờ đặt cược" />
         : <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(#2a0308f2,#150103)] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-1px_0_#b8862f]">
           <div className="mx-auto flex max-w-md items-center gap-2">
@@ -102,7 +102,7 @@ export function RongHo() {
             <div className="w-[62%]"><ChipBar compact bets={st.bets} chip={chip} setChip={setChip} /></div>
           </div>
         </div>}
-      {odds && <Odds mul={mul} share={st.config.jackpot_share ?? 0} onClose={() => setOdds(false)} />}
+      {odds && <Odds mul={mul} onClose={() => setOdds(false)} />}
       {hist && <HistoryModal game="rh" onClose={() => setHist(false)} render={(c, r) => `${c.split(',').map((k) => RH_NAME[k] ?? k).join(', ')}${r ? ` → ${(r as { win: string }).win === 'd' ? 'Hòa' : (r as { win: string }).win === 'r' ? 'Rồng' : 'Hổ'}` : ''}`} />}
     </main>
   )
@@ -123,7 +123,7 @@ function Tile({ k, label, color, tall, mul, mine, hit, dim, can, dots, onBet, ch
 
 /** Xác suất tính từ 2 triệu ván chia thử (tests/sim). */
 const PROB: Record<string, number> = { r: 47.92, h: 47.87, d: 4.22, sc: 58.11, pr: 11.44, aa: 0.91, w1: 42.99, w2: 31.43, w3: 20.48, w4: 4.72, w5: 0.37 }
-function Odds({ mul, share, onClose }: { mul: Record<string, number>; share: number; onClose: () => void }) {
+function Odds({ mul, onClose }: { mul: Record<string, number>; onClose: () => void }) {
   return (
     <Modal title="Bảng tỉ lệ Rồng Hổ" onClose={onClose}>
       <p className="mb-3 text-sm text-muted">Mỗi ván máy chủ xáo bộ bài 52 lá, chia Rồng 2 lá, Hổ 2 lá và 5 lá chung sau khi hết giờ đặt cược. Bên nào ghép được bộ 5 lá mạnh hơn thì thắng; hòa thì cược Rồng, Hổ đều thua. Xác suất tính từ 2 triệu ván chia thử.</p>
@@ -131,7 +131,7 @@ function Odds({ mul, share, onClose }: { mul: Record<string, number>; share: num
         <thead><tr className="text-left text-xs text-[#f3c96a]"><th className="pb-1">Ô</th><th className="pb-1 text-right">Trả</th><th className="pb-1 text-right">Xác suất</th><th className="pb-1 text-right">Hoàn trả</th></tr></thead>
         <tbody>{Object.keys(PROB).map((k) => <tr key={k} className="border-t border-[#b8862f33]"><td className="py-1.5">{RH_NAME[k]}</td><td className="text-right font-extrabold">{mulText(mul[k] ?? 0)}</td><td className="text-right">{PROB[k].toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{Math.round((mul[k] ?? 0) * PROB[k])}%</td></tr>)}</tbody>
       </table>
-      <p className="mt-3 text-xs text-muted">“Hai lá trên tay” tính cho Rồng hoặc Hổ, bên nào có cũng trúng. “Bộ bài của bên thắng” lấy bộ mạnh hơn của hai bên. Mỗi ván 1% tiền cược dồn vào hũ Jackpot; ra Tứ quý hoặc Thùng phá sảnh thì người đặt ô đó chia nhau {Math.round(share * 100)}% hũ. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
+      <p className="mt-3 text-xs text-muted">“Hai lá trên tay” tính cho Rồng hoặc Hổ, bên nào có cũng trúng. “Bộ bài của bên thắng” lấy bộ mạnh hơn của hai bên. Mỗi ván 1% tiền cược dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho mọi người đã cược trong 12 giờ trước đó, theo tỉ lệ tổng xu cược của mỗi người. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
     </Modal>
   )
 }

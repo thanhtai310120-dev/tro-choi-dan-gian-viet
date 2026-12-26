@@ -87,7 +87,6 @@ function Panel() {
               <label className="text-sm font-extrabold">Giây đặt cược<input type="number" className="field mt-1" value={cfg.bet_secs} onChange={(e) => setCfg({ ...cfg, bet_secs: Number(e.target.value) })} /></label>
               <label className="text-sm font-extrabold">Giây xem kết quả<input type="number" className="field mt-1" value={cfg.show_secs} onChange={(e) => setCfg({ ...cfg, show_secs: Number(e.target.value) })} /></label>
               <label className="text-sm font-extrabold">Hũ Jackpot hiện có<input type="number" className="field mt-1" value={cfg.jackpot} onChange={(e) => setCfg({ ...cfg, jackpot: Number(e.target.value) })} /></label>
-              <label className="text-sm font-extrabold">Phần hũ trả khi nổ (%)<input type="number" className="field mt-1" value={Math.round((cfg.payload.jackpot_share ?? 0) * 100)} onChange={(e) => setPay((p) => ({ ...p, jackpot_share: Number(e.target.value) / 100 }))} /></label>
             </div>
 
             {game === 'dq' ? <>

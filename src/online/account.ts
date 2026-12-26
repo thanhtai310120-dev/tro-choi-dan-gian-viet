@@ -28,10 +28,9 @@ export function checkForm(username: string, password: string, confirm?: string) 
 type State = { profile: Profile | null; ready: boolean }
 export const useAccount = create<State>(() => ({ profile: null, ready: false }))
 
-let syncing = false
 function adopt(p: Profile | null) {
   useAccount.setState({ profile: p, ready: true })
-  if (p) { syncing = true; useWallet.getState().set(Number(p.xu)); syncing = false }
+  void useWallet.getState().refresh()
 }
 
 const authError = (e: { message?: string; code?: string; status?: number } | null) => {
@@ -50,10 +49,7 @@ export async function register(username: string, password: string, display?: str
   if (error) throw authError(error)
   if (!data.session) throw new OnlineError('CONFIRM_ON')
   resetSession()
-  let p = await rpc<Profile>('create_profile', { p_username: normalizeUsername(username), p_display: (display ?? username).trim() })
-  // Mang số xu đang có của khách sang tài khoản mới.
-  const xu = await rpc<number>('set_xu', { p_xu: useWallet.getState().xu }).catch(() => p.xu)
-  p = { ...p, xu }
+  const p = await rpc<Profile>('create_profile', { p_username: normalizeUsername(username), p_display: (display ?? username).trim() })
   adopt(p)
   return p
 }
@@ -90,20 +86,8 @@ export async function restoreAccount() {
     const c = await rawClient()
     const { data } = await c.auth.getSession()
     const u = data.session?.user
-    if (!u || u.is_anonymous) return adopt(null)
+    if (!u || u.is_anonymous) { adopt(null); return }
     const p = await rpc<Profile | null>('my_profile', {})
     adopt(p?.id ? p : null)
   } catch { useAccount.setState({ ready: true }) }
 }
-
-// Ví đổi thì lưu lên tài khoản (gộp các thay đổi liền nhau).
-let timer: ReturnType<typeof setTimeout> | undefined
-useWallet.subscribe((w, prev) => {
-  if (syncing || w.xu === prev.xu || !useAccount.getState().profile) return
-  clearTimeout(timer)
-  timer = setTimeout(() => {
-    rpc<number>('set_xu', { p_xu: useWallet.getState().xu })
-      .then((xu) => useAccount.setState((s) => (s.profile ? { profile: { ...s.profile, xu } } : s)))
-      .catch(() => undefined)
-  }, 600)
-})

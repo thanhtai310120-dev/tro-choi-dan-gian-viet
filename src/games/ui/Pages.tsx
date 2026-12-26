@@ -11,6 +11,7 @@ import { META, GAME_ORDER, type Field, type Meta } from '../meta'
 import { localDue, useLocalGame } from '../local'
 import { useTable } from '../online'
 import { useWallet } from '../wallet'
+import { DragonArt, MonArt, TigerArt } from '../rounds/art'
 import { BOARDS } from './boards'
 import { GameIcon } from './GameIcon'
 import { GameShell, TableLobby, useNow } from './Shell'
@@ -36,6 +37,15 @@ export function GamesGrid() {
             <span className="absolute top-3 left-1/2 grid size-[62px] -translate-x-1/2 place-items-center rounded-full bg-[#ffffff22] shadow-[inset_0_0_0_1.5px_#fff2b866] transition group-hover:scale-105"><GameIcon id={id} className="size-12" /></span>
             <span className="w-full bg-[linear-gradient(#0000,#00000088)] px-1 pt-3 pb-2 text-[13px] font-extrabold leading-tight">{m.title.replace(' Tôm Cá', '')}<span className="block text-[10px] font-semibold text-[#f3dcbc]">{ready ? `${m.seats[0] === m.seats[1] ? m.seats[0] : `${m.seats[0]}–${m.seats[1]}`} người` : 'Sắp có'}</span></span>
           </button></li>) })}
+        {([['dq', 'Đu Quay', 'Cả phòng · 15 giây', 'ca', '#a0306a'], ['rh', 'Rồng Hổ', 'Cả phòng · Xì tố', null, '#1f5fa8']] as const).map(([r, t, sub, mon, c]) => (
+          <li key={r}><button onClick={() => go(r)}
+            className="group relative flex h-[132px] w-full flex-col items-center justify-end overflow-hidden rounded-[18px] text-[#fff4dc] shadow-[0_0_0_1.5px_#f3c96a,0_0_0_3px_#2a0308,0_8px_16px_#0009] transition hover:-translate-y-0.5 active:translate-y-0.5"
+            style={{ background: `linear-gradient(160deg, ${c}, color-mix(in oklab, ${c}, #000 55%))` }}>
+            <span className="absolute top-3 left-1/2 grid size-[62px] -translate-x-1/2 place-items-center rounded-full bg-[#ffffff22] shadow-[inset_0_0_0_1.5px_#fff2b866] transition group-hover:scale-105">
+              {mon ? <span className="grid size-12 place-items-center rounded-full bg-[#fff8ea]"><MonArt k={mon} size={40} /></span> : <span className="flex -space-x-3"><DragonArt size={34} /><TigerArt size={34} /></span>}
+            </span>
+            <span className="w-full bg-[linear-gradient(#0000,#00000088)] px-1 pt-3 pb-2 text-[13px] font-extrabold leading-tight">{t}<span className="block text-[10px] font-semibold text-[#f3dcbc]">{sub}</span></span>
+          </button></li>))}
       </ul>
     </section>
   )

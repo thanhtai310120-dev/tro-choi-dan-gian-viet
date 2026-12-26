@@ -1,15 +1,51 @@
-/** Ví xu chung của người chơi trên máy này: thắng thua ở trò nào cũng cộng trừ vào đây. Xu chỉ để chơi vui, không đổi ra tiền. */
+/**
+ * Ví xu chung cho mọi trò. Số xu thật nằm trên máy chủ (bảng wallets); máy người chơi chỉ giữ bản sao để hiện ngay.
+ * Bản chạy không có máy chủ (thử nghiệm, chưa cấu hình Supabase) thì ví nằm trên máy như trước. Xu chỉ để chơi vui, không đổi ra tiền.
+ */
 import { create } from 'zustand'
+import { connect, onlineConfigured, rpc } from '../online/backend'
+
 const KEY = 'tet-wallet', START = 1000
 const read = () => { try { const n = Number(JSON.parse(localStorage.getItem(KEY) ?? 'null')?.xu); return Number.isFinite(n) ? Math.max(0, Math.round(n)) : START } catch { return START } }
 const write = (xu: number) => { try { localStorage.setItem(KEY, JSON.stringify({ xu })) } catch { /* trình duyệt chặn lưu */ } }
-/** Ván nào đã cộng vào ví rồi (để không cộng hai lần). */
+/** Ván nào đã ghi vào ví rồi (để không ghi hai lần). */
 const done = new Set<string>()
-export const useWallet = create<{ xu: number; settle(key: string, xu: number): void; lixi(): void; set(xu: number): void }>((set) => ({
+
+interface Wallet {
+  xu: number
+  /** Đã lấy được số xu thật từ máy chủ chưa. */
+  synced: boolean
+  /** Ghi kết quả một ván: xu là số xu sau ván đó. */
+  settle(key: string, xu: number): void
+  lixi(): void
+  set(xu: number): void
+  refresh(): Promise<void>
+}
+
+export const useWallet = create<Wallet>((set, get) => ({
   xu: read(),
-  settle: (key, xu) => { if (done.has(key)) return; done.add(key); const v = Math.max(0, Math.round(xu)); write(v); set({ xu: v }) },
-  lixi: () => { write(START); set({ xu: START }) },
+  synced: false,
+  settle: (key, xu) => {
+    if (done.has(key)) return
+    done.add(key)
+    const v = Math.max(0, Math.round(xu)), delta = v - get().xu
+    get().set(v)
+    if (onlineConfigured && delta) void rpc<number>('wallet_settle', { p_key: key.slice(0, 80), p_delta: delta }).then((n) => get().set(Number(n))).catch(() => get().refresh())
+  },
+  lixi: () => {
+    if (!onlineConfigured) { get().set(START); return }
+    get().set(Math.max(get().xu, START))
+    void connect().then(() => rpc<number>('wallet_lixi', {})).then((n) => get().set(Number(n))).catch(() => get().refresh())
+  },
   set: (xu) => { const v = Math.max(0, Math.round(xu)); write(v); set({ xu: v }) },
+  refresh: async () => {
+    if (!onlineConfigured) return
+    try {
+      await connect()
+      const w = await rpc<{ xu: number }>('wallet_get', {})
+      get().set(Number(w.xu)); set({ synced: true })
+    } catch { /* mất mạng: giữ số đang hiện */ }
+  },
 }))
 /** Số xu mang vào bàn: hết xu thì được lì xì lại 1.000. */
 export const walletXu = () => { const w = useWallet.getState(); if (w.xu <= 0) w.lixi(); return useWallet.getState().xu }

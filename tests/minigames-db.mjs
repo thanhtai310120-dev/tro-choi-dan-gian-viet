@@ -1,0 +1,175 @@
+// Kiểm tra phần máy chủ của Đu Quay và Rồng Hổ trên Postgres thử (scripts/testdb.sh):
+// chấm bài Xì tố, tỉ lệ ra kết quả, trừ cộng xu, gửi trùng, không đủ xu, hai lệnh cùng lúc, Jackpot.
+// Chạy: node tests/minigames-db.mjs
+import pg from 'pg'
+const URL = process.env.DB_URL ?? 'postgres://postgres@127.0.0.1:54329/loto'
+let pass = 0, fail = 0
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m) } else { fail++; console.log('  ✗', m) } }
+const db = new pg.Client(URL); await db.connect()
+const q = async (sql, args) => (await db.query(sql, args)).rows
+
+// ---------- Chấm bài: so với cách chấm thử hết 21 bộ 5 lá ----------
+function eval5(c) {
+  const rk = c.map((x) => x >> 2).sort((a, b) => b - a), st = c.map((x) => x & 3)
+  const fl = st.every((s) => s === st[0]), uniq = new Set(rk).size === 5
+  let str = uniq && rk[0] - rk[4] === 4, top = rk[0]
+  if (uniq && rk[0] === 12 && rk[1] === 3) { str = true; top = 3 }
+  const cnt = {}; rk.forEach((r) => { cnt[r] = (cnt[r] ?? 0) + 1 })
+  const groups = Object.entries(cnt).map(([r, n]) => [n, +r]).sort((a, b) => b[0] - a[0] || b[1] - a[1])
+  const tb = groups.map((g) => g[1]), shape = groups.map((g) => g[0]).join('')
+  const cat = str && fl ? 8 : shape === '41' ? 7 : shape === '32' ? 6 : fl ? 5 : str ? 4 : shape === '311' ? 3 : shape === '221' ? 2 : shape === '2111' ? 1 : 0
+  const keys = cat === 8 || cat === 4 ? [top] : tb
+  return [cat, ...keys]
+}
+const cmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? -1) - (b[i] ?? -1); if (d) return Math.sign(d) } return 0 }
+function best7(c) { let b = null; for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const v = eval5(c.filter((_, k) => k !== i && k !== j)); if (!b || cmp(v, b) > 0) b = v } return b }
+const deal = (n) => { const d = Array.from({ length: 52 }, (_, i) => i); for (let i = 0; i < n; i++) { const j = i + Math.floor(Math.random() * (52 - i)); [d[i], d[j]] = [d[j], d[i]] } return d.slice(0, n) }
+
+console.log('Chấm bài Xì tố')
+{
+  const N = 6000, hands = Array.from({ length: N }, () => deal(9))
+  // Thêm các thế bài hiếm để chắc chắn chấm đúng.
+  const R = (r, s) => r * 4 + s
+  hands.push([R(12, 0), R(11, 0), R(10, 0), R(9, 0), R(8, 0), R(0, 1), R(1, 2), R(12, 1), R(12, 2)])
+  hands.push([R(12, 0), R(0, 1), R(1, 0), R(2, 3), R(3, 2), R(9, 1), R(9, 2), R(5, 3), R(5, 1)])
+  hands.push([R(7, 0), R(7, 1), R(7, 2), R(4, 0), R(4, 1), R(4, 2), R(1, 3), R(1, 1), R(0, 0)])
+  hands.push([R(6, 0), R(6, 1), R(3, 0), R(3, 1), R(2, 2), R(2, 3), R(9, 0), R(8, 1), R(0, 2)])
+  const flat = hands.flat(), o = (k) => `f[(g - 1) * 9 + ${k}]`
+  const rows = await q(`select g as i, mg.eval7(array[${[1, 2, 5, 6, 7, 8, 9].map(o)}]) a, mg.eval7(array[${[3, 4, 5, 6, 7, 8, 9].map(o)}]) b from (select $1::int[] f) z, generate_series(1, $2) g`, [flat, hands.length]).catch((e) => { console.log(e.message); return null })
+  let bad = 0, cats = 0
+  if (rows) {
+    for (const r of rows) {
+      const h = hands[r.i - 1], a = best7([h[0], h[1], ...h.slice(4)]), b = best7([h[2], h[3], ...h.slice(4)])
+      if (Math.sign(Number(r.a) - Number(r.b)) !== cmp(a, b)) bad++
+      if (Number(BigInt(r.a) >> 20n) !== a[0] || Number(BigInt(r.b) >> 20n) !== b[0]) cats++
+    }
+  }
+  ok(rows && rows.length === hands.length, `máy chủ chấm ${hands.length} ván`)
+  ok(bad === 0, `ai thắng khớp với cách chấm 21 bộ (${bad} ván lệch)`)
+  ok(cats === 0, `tên bộ bài khớp (${cats} lệch)`)
+}
+
+// ---------- Tỉ lệ ra kết quả ----------
+console.log('Tỉ lệ ra kết quả')
+{
+  const N = 20000, base = 1e9
+  await q(`select mg.resolve('dq', $1::bigint + g) from generate_series(1, $2) g`, [base, N])
+  const freq = Object.fromEntries((await q(`select result->>'k' k, count(*)::int n from mg.rounds where game='dq' and start_s > $1 group by 1`, [base])).map((r) => [r.k, r.n]))
+  const slots = (await q(`select payload->'slots' s from mg.config where game='dq'`))[0].s
+  let worst = 0
+  for (const s of slots) { const p = s.p / 10000, sd = Math.sqrt(N * p * (1 - p)), z = Math.abs((freq[s.k] ?? 0) - N * p) / sd; worst = Math.max(worst, z) }
+  ok(worst < 4.5, `Đu Quay: ${N} ván, các ô lệch tối đa ${worst.toFixed(2)} độ lệch chuẩn so với bảng xác suất`)
+  await q(`select mg.resolve('rh', $1::bigint + g) from generate_series(1, $2) g`, [base, N])
+  const rh = (await q(`select result->>'win' w, count(*)::int n from mg.rounds where game='rh' and start_s > $1 group by 1`, [base]))
+  const m = Object.fromEntries(rh.map((r) => [r.w, r.n / N]))
+  ok(Math.abs(m.r - 0.479) < 0.015 && Math.abs(m.h - 0.479) < 0.015 && Math.abs(m.d - 0.042) < 0.008, `Rồng Hổ: Rồng ${(m.r * 100).toFixed(1)}%, Hổ ${(m.h * 100).toFixed(1)}%, Hòa ${(m.d * 100).toFixed(1)}% (mô phỏng 47,9 / 47,9 / 4,2)`)
+  await q(`delete from mg.rounds where start_s > $1`, [base])
+  await q(`update mg.config set jackpot = 0`)
+}
+
+// ---------- Ví, đặt cược, trả thưởng ----------
+console.log('Ví và đặt cược')
+const asUser = async (c, id) => c.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: id, role: 'authenticated' })])
+const mkUser = async () => (await q(`insert into auth.users default values returning id`))[0].id
+const call = async (c, sql, args) => { try { return { rows: (await c.query(sql, args)).rows } } catch (e) { return { err: e.message } } }
+const uuid = () => crypto.randomUUID()
+{
+  await q(`update mg.config set bet_secs = 100, show_secs = 20`) // cửa sổ đặt cược dài để ván thử không bị đóng giữa chừng
+  const now = (await q(`select floor(extract(epoch from clock_timestamp()))::bigint s`))[0].s
+  if (Number(now) % 120 > 95) await new Promise((r) => setTimeout(r, (121 - (Number(now) % 120)) * 1000))
+  const u = await mkUser(); await asUser(db, u)
+  const w0 = (await q(`select public.wallet_get() w`))[0].w
+  ok(w0.xu === 1000, 'ví mới có 1.000 xu')
+  const id1 = uuid()
+  const s1 = (await q(`select public.place_bet('dq', $1, 'ca', 1000, 'Tài') s`, [id1]))[0].s
+  ok(s1.xu === 0 && s1.mine.ca === 1000, 'đặt 1.000 vào Cá chép: ví còn 0')
+  const again = await call(db, `select public.place_bet('dq', $1, 'ca', 1000, 'Tài') s`, [id1])
+  ok(!again.err && again.rows[0].s.xu === 0, 'gửi lại cùng mã cược: không trừ xu lần hai')
+  const broke = await call(db, `select public.place_bet('dq', $1, 'bc', 100, 'Tài')`, [uuid()])
+  ok(/NO_XU/.test(broke.err ?? ''), 'không đủ xu thì bị từ chối')
+  const badAmt = await call(db, `select public.place_bet('dq', $1, 'bc', 123, 'Tài')`, [uuid()])
+  ok(/BAD_AMOUNT/.test(badAmt.err ?? ''), 'mức cược ngoài danh sách bị từ chối')
+  const badCh = await call(db, `select public.place_bet('dq', $1, 'ph', 100, 'Tài')`, [uuid()])
+  ok(/BAD_CHOICE/.test(badCh.err ?? ''), 'không đặt được vào ô Pháo hoa')
+  const st = s1.start_s
+  const res = (await q(`select mg.resolve('dq', $1) r`, [st]))[0].r
+  const res2 = (await q(`select mg.resolve('dq', $1) r`, [st]))[0].r
+  const mul = { bc: 5, dh: 5, mg: 5, hd: 5, gl: 10, tk: 15, ga: 25, ca: 45, ph: 0 }[res.k]
+  const expect = res.k === 'ca' ? 1000 * mul : 0
+  const w1 = (await q(`select public.wallet_get() w`))[0].w
+  ok(JSON.stringify(res) === JSON.stringify(res2), 'bốc kết quả hai lần vẫn ra một kết quả')
+  ok(w1.xu === expect + (res.k === 'ph' ? Number(res.jackpot_paid) : 0), `ra ${res.k}: ví sau ván ${w1.xu} xu, đúng như phải trả`)
+  const led = (await q(`select coalesce(sum(delta),0)::bigint s from public.wallet_ledger where user_id = $1`, [u]))[0].s
+  ok(Number(led) === w1.xu - 1000, 'sổ giao dịch khớp số dư')
+  await q(`update public.wallets set xu = 500 where user_id = $1`, [u])
+  const late = await call(db, `select public.place_bet('dq', $1, 'bc', 100, 'Tài')`, [uuid()])
+  ok(/BETTING_CLOSED/.test(late.err ?? ''), 'sau khi đã bốc, ván đó không nhận thêm cược')
+
+  // Hai lệnh cùng lúc, ví chỉ đủ cho một lệnh.
+  const v = await mkUser(), c1 = new pg.Client(URL), c2 = new pg.Client(URL); await c1.connect(); await c2.connect()
+  await asUser(c1, v); await asUser(c2, v); await c1.query(`select public.wallet_get()`)
+  await q(`update public.wallets set xu = 1000 where user_id = $1`, [v])
+  const [a, b] = await Promise.all([call(c1, `select public.place_bet('rh', $1, 'r', 1000, 'A')`, [uuid()]), call(c2, `select public.place_bet('rh', $1, 'h', 1000, 'A')`, [uuid()])])
+  const okN = [a, b].filter((x) => !x.err).length, xuV = (await q(`select xu from public.wallets where user_id=$1`, [v]))[0].xu
+  ok(okN === 1 && Number(xuV) === 0, 'hai lệnh cùng lúc: chỉ một lệnh được nhận, xu không âm')
+  await c1.end(); await c2.end()
+
+  // Rồng Hổ: trả đúng theo kết quả.
+  const h = await mkUser(); await asUser(db, h); await q(`select public.wallet_get()`); await q(`update public.wallets set xu = 100000 where user_id = $1`, [h])
+  const choices = ['r', 'h', 'd', 'sc', 'pr', 'aa', 'w1', 'w2', 'w3', 'w4', 'w5']
+  let s
+  for (const ch of choices) s = (await q(`select public.place_bet('rh', $1, $2, 1000, 'B') s`, [uuid(), ch]))[0].s
+  const r = (await q(`select mg.resolve('rh', $1) r`, [s.start_s]))[0].r
+  const M = { r: 2, h: 2, d: 22, sc: 1.66, pr: 8.3, aa: 100, w1: 2.2, w2: 3, w3: 4.6, w4: 20, w5: 250 }
+  const exp = 100000 - 11000 + r.keys.reduce((t, k) => t + Math.floor(1000 * M[k]), 0) + Number(r.jackpot_paid)
+  const xuH = Number((await q(`select xu from public.wallets where user_id=$1`, [h]))[0].xu)
+  const A = best7([...r.r, ...r.b]), B = best7([...r.h, ...r.b]), win = cmp(A, B) > 0 ? 'r' : cmp(A, B) < 0 ? 'h' : 'd'
+  ok(win === r.win, `Rồng Hổ: bên thắng (${r.win}) khớp khi chấm lại`)
+  ok(xuH === exp, `Rồng Hổ: trúng ${r.keys.join(', ')} → ví ${xuH} xu, đúng như phải trả`)
+
+  // Jackpot Đu Quay: ra Pháo hoa thì người đặt nhiều nhất nhận nửa hũ.
+  await q(`update mg.config set jackpot = 10000 where game='dq'`)
+  const j = await mkUser(); await asUser(db, j); await q(`select public.wallet_get()`)
+  const sj = { start_s: 5000000000 } // một ván riêng chưa bốc
+  await q(`select mg.credit($1, -500, 'bet', 'bet:jp')`, [j])
+  await q(`insert into mg.bets (id, user_id, game, start_s, choice, amount, name) values ($1, $2, 'dq', $3, 'bc', 500, 'J')`, [uuid(), j, sj.start_s])
+  // Ép kết quả Pháo hoa: đặt xác suất Pháo hoa 100% tạm thời.
+  const old = (await q(`select payload from mg.config where game='dq'`))[0].payload
+  const forced = { ...old, slots: old.slots.map((x) => ({ ...x, p: x.k === 'ph' ? 10000 : 0 })) }
+  await q(`update mg.config set payload = $1 where game='dq'`, [forced])
+  const rj = (await q(`select mg.resolve('dq', $1) r`, [sj.start_s]))[0].r
+  await q(`update mg.config set payload = $1 where game='dq'`, [old])
+  const xuJ = Number((await q(`select xu from public.wallets where user_id=$1`, [j]))[0].xu)
+  ok(rj.k === 'ph' && Number(rj.jackpot_paid) === 5002 && xuJ === 500 + 5002, `Jackpot: ra Pháo hoa, nhận ${rj.jackpot_paid} xu từ hũ`)
+
+  // Thắng thua các trò khác: có giới hạn, gửi trùng không cộng hai lần.
+  const g = await mkUser(); await asUser(db, g); await q(`select public.wallet_get()`)
+  await q(`select public.wallet_settle('ban-1', 500)`); await q(`select public.wallet_settle('ban-1', 500)`)
+  ok(Number((await q(`select xu from public.wallets where user_id=$1`, [g]))[0].xu) === 1500, 'ghi thắng ván Tết: gửi trùng chỉ cộng một lần')
+  ok(/SETTLE_LIMIT/.test((await call(db, `select public.wallet_settle('ban-2', 3000001)`)).err ?? ''), 'mức cộng quá lớn bị từ chối')
+  await q(`select public.wallet_settle('ban-3', -5000)`)
+  ok(Number((await q(`select xu from public.wallets where user_id=$1`, [g]))[0].xu) === 0, 'thua quá số xu thì về 0, không âm')
+  ok(Number((await q(`select public.wallet_lixi() x`))[0].x) === 1000, 'hết xu được lì xì 1.000')
+  ok(/LIXI_WAIT/.test((await call(db, `select public.wallet_settle('ban-4', -1000); select public.wallet_lixi()`)).err ?? ''), 'lì xì lần nữa phải đợi 10 phút')
+  const sx = (await q(`select public.set_xu(999999) x`))[0].x
+  ok(Number(sx) === Number((await q(`select xu from public.wallets where user_id=$1`, [g]))[0].xu) && Number(sx) !== 999999, 'bản cũ gọi set_xu không tự đặt được số xu')
+
+  // Quản trị.
+  const notAdmin = await call(db, `select public.admin_overview('dq')`)
+  ok(/NOT_ADMIN/.test(notAdmin.err ?? ''), 'người thường không vào được trang quản trị')
+  const ad = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, 'tài', 'Tài')`, [ad]); await asUser(db, ad)
+  const ov = (await q(`select public.admin_overview('dq') o`))[0].o
+  ok(ov.bets >= 2 && ov.config.game === 'dq', 'quản trị viên Tài xem được thống kê')
+  const badCfg = await call(db, `select public.admin_set_config('dq', true, '{100}', 15, 9, $1, 0)`, [{ ...old, slots: old.slots.map((x, i) => ({ ...x, p: i === 0 ? x.p + 1 : x.p })) }])
+  ok(/PROB_NOT_100/.test(badCfg.err ?? ''), 'tổng xác suất khác 100% thì không lưu được')
+  const goodCfg = await call(db, `select public.admin_set_config('dq', false, '{100,500}', 15, 9, $1, 0)`, [old])
+  const off = await call(db, `select public.place_bet('dq', $1, 'bc', 100, 'X')`, [uuid()])
+  ok(!goodCfg.err && /GAME_OFF/.test(off.err ?? ''), 'tắt trò trong quản trị thì không đặt cược được')
+  await q(`select public.admin_set_config('dq', true, '{100,500,1000,5000}', 15, 9, $1, 0)`, [old])
+  const tx = (await q(`select public.admin_transactions('dq', 100) t`))[0].t
+  ok(tx.length >= 2 && 'payout' in tx[0], 'xem được lịch sử giao dịch để xuất CSV')
+  await q(`update mg.config set bet_secs = 15, show_secs = case game when 'dq' then 9 else 10 end`)
+}
+await db.end()
+console.log(`\n${pass} đạt, ${fail} lỗi`)
+process.exit(fail ? 1 : 0)

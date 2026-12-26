@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LogOut, UserRound } from 'lucide-react'
 import { Page } from '../components/ui'
 import { checkForm, login, logout, register, rename, useAccount } from '../online/account'
-import { errorText, onlineConfigured } from '../online/backend'
+import { errorText, onlineConfigured, rpc } from '../online/backend'
 import { usePrefs } from '../store/settings'
 import { go, toast } from '../store/ui'
 import { useWallet } from '../games/wallet'
@@ -46,7 +46,7 @@ function AuthForm() {
             <input className="field mt-1.5" type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={p} onChange={(e) => setP(e.target.value)} placeholder="Ít nhất 6 ký tự" /></label>
           {reg && <label className="block text-sm font-extrabold">Nhập lại mật khẩu
             <input className="field mt-1.5" type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} /></label>}
-          {reg && <p className="text-xs leading-relaxed text-muted">Không cần số điện thoại hay email. Nhớ kỹ tên và mật khẩu: quên thì không lấy lại được. Xu đang có trong ví sẽ chuyển vào tài khoản mới.</p>}
+          {reg && <p className="text-xs leading-relaxed text-muted">Không cần số điện thoại hay email. Nhớ kỹ tên và mật khẩu: quên thì không lấy lại được.</p>}
           {err && <p role="alert" className="rounded-xl bg-[#2a0308] px-3 py-2 text-sm font-semibold text-[#ffb3bb] shadow-[inset_0_0_0_1px_#ff6b7a88]">{err}</p>}
           <button className="btn btn-gold min-h-13 w-full text-lg" disabled={busy}>{busy ? 'Đang xử lý…' : reg ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
         </div>
@@ -60,7 +60,8 @@ function AuthForm() {
 
 function Signed() {
   const profile = useAccount((s) => s.profile)!, xu = useWallet((w) => w.xu)
-  const [name, setName] = useState(profile.display_name), [busy, setBusy] = useState(false)
+  const [name, setName] = useState(profile.display_name), [busy, setBusy] = useState(false), [admin, setAdmin] = useState(false)
+  useEffect(() => { rpc<boolean>('is_admin', {}).then(setAdmin).catch(() => undefined) }, [])
   const save = async () => {
     setBusy(true)
     try { const p = await rename(name); usePrefs.getState().set({ name: p.display_name }); toast('Đã đổi tên hiển thị.', 'good') }
@@ -82,6 +83,7 @@ function Signed() {
           <input className="field mt-1.5" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <button className="btn btn-gold w-full" disabled={busy || !name.trim() || name.trim() === profile.display_name} onClick={() => void save()}>Lưu tên</button>
       </section>
+      {admin && <button className="btn btn-gold w-full" onClick={() => go('admin')}>Mở trang quản trị</button>}
       <button className="btn btn-soft w-full" disabled={busy} onClick={() => void out()}><LogOut size={18} /> Đăng xuất</button>
     </div>
   )

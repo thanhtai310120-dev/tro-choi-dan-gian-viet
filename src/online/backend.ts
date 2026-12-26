@@ -34,6 +34,11 @@ const MESSAGES: Record<string, string> = {
   BAD_LOGIN: 'Sai tên đăng nhập hoặc mật khẩu.', SHORT_PASSWORD: 'Mật khẩu cần ít nhất 6 ký tự.', PASSWORD_MISMATCH: 'Hai lần nhập mật khẩu chưa giống nhau.',
   CONFIRM_ON: 'Máy chủ đang bắt xác nhận email nên chưa tạo được tài khoản. Chủ web cần tắt "Confirm email" trong Supabase.',
   NO_PROFILE: 'Chưa tìm thấy tài khoản này.', BAD_NAME: 'Tên hiển thị cần từ 1 đến 24 ký tự.',
+  NO_XU: 'Không đủ xu cho mức cược này.', BETTING_CLOSED: 'Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', GAME_OFF: 'Trò này đang tạm tắt.',
+  BAD_AMOUNT: 'Mức cược không hợp lệ.', BAD_CHOICE: 'Ô cược không hợp lệ.', ROUND_LIMIT: 'Mỗi ván đặt tối đa 1.000.000 xu.', NOT_ADMIN: 'Chỉ quản trị viên mới vào được trang này.',
+  PROB_NOT_100: 'Tổng xác suất phải đúng 100%.', BAD_SLOT: 'Có ô thưởng chưa hợp lệ (tên trống, hệ số hoặc xác suất sai).', BAD_BETS: 'Mức cược phải từ 1 đến 100.000 xu, tối đa 6 mức.',
+  BAD_TIME: 'Thời gian đặt cược 3–120 giây, thời gian xem kết quả 3–60 giây.', BAD_JACKPOT: 'Cấu hình Jackpot chưa hợp lệ.', LIXI_WAIT: 'Lì xì mỗi 10 phút một lần, đợi chút nhé.',
+  SETTLE_LIMIT: 'Ván này ghi quá giới hạn xu cho phép.', NO_GAME: 'Không tìm thấy trò này.',
   NOT_CONFIGURED: 'Bản này chưa nối máy chủ online.', NETWORK: 'Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.',
 }
 export class OnlineError extends Error { code: string; constructor(code: string) { super(MESSAGES[code] ?? `Máy chủ báo lỗi: ${code}`); this.code = code } }

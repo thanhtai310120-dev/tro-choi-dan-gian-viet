@@ -8,6 +8,16 @@ Bản này chạy trên GitHub Pages (tự build mỗi lần đẩy mã lên nh�
 
 Lô tô và 6 trò chơi ngày Tết chạy trên trình duyệt. Lô tô: chơi một mình, chơi chung một máy, hoặc mở phòng online cho cả nhóm, mỗi người mua nhiều vé, tối đa 50 vé một phòng. Vé in đủ 60 số, có máy chơi cùng (biết dò vé và lên tiếng), có MC hô 60 câu vần bằng tiếng Việt.
 
+## Hai trò ván chung: Đu Quay và Rồng Hổ
+
+Mở từ Sảnh (`#dq`, `#rh`). Mọi người chơi chung một ván: 15 giây đặt cược, hết giờ **máy chủ** mới bốc kết quả (số ngẫu nhiên mạnh của Postgres), trả thưởng và cộng hũ Jackpot trong cùng một giao dịch; giao diện chỉ diễn hoạt cảnh theo kết quả đó. Mỗi lần bấm đặt cược có một mã riêng nên gửi trùng không bị trừ xu hai lần; ví bị khoá khi trừ cộng nên hai lệnh cùng lúc không làm âm xu.
+
+- **Đu Quay**: 8 cabin món Tết (×5 đến ×45), Mâm ngọt / Mâm mặn, ô Pháo hoa không ai trúng. Xác suất mỗi ô ≈ 95% ÷ hệ số.
+- **Rồng Hổ**: luật Xì tố. Cược bên thắng, hai lá trên tay, bộ bài của bên thắng. Tỉ lệ trả tính từ 2 triệu ván chia thử.
+- **Ví xu** nằm trên máy chủ (bảng `wallets`, sổ `wallet_ledger`). Thắng thua của lô tô và các trò Tết vẫn tính trên máy người chơi nên máy chủ ghi có giới hạn (mỗi lần tối đa 3 triệu, cộng tối đa 5 triệu mỗi giờ).
+- **Quản trị** (`#admin`): chỉ tài khoản có tên trong bảng `mg.admins` (mặc định `tài`). Sửa ô thưởng, hệ số, xác suất (phải đủ 100%), mức cược, thời gian, Jackpot, bật/tắt trò; xem thống kê, giao dịch; xuất CSV.
+- Migration `0005_minigames.sql`; kiểm tra phần máy chủ bằng `node tests/minigames-db.mjs` (cần `scripts/testdb.sh`).
+
 ## Tài khoản
 
 Khách vào chơi bằng tên như cũ. Ai muốn giữ ví xu khi đổi máy thì đăng ký bằng **tên đăng nhập và mật khẩu**, không hỏi email hay số điện thoại. Supabase cần một địa chỉ email nên máy tạo địa chỉ giả từ mã băm của tên đăng nhập (không ai nhận thư ở đó); vì vậy mục *Confirm email* trong Supabase phải tắt. Bảng `public.profiles` chỉ lưu tên đăng nhập, tên hiển thị và số xu (migration `0004_accounts.sql`). Quên mật khẩu thì không lấy lại được.

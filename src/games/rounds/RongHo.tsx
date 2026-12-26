@@ -8,6 +8,7 @@ import { useWallet } from '../wallet'
 import { PlayingCard } from '../ui/Card'
 import { useRound } from './api'
 import { DragonArt, TigerArt } from './art'
+import { RoadBoard } from './Road'
 import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
 
 export const HAND = ['Mậu thầu', 'Một đôi', 'Thú', 'Sám', 'Sảnh', 'Thùng', 'Cù lũ', 'Tứ quý', 'Thùng phá sảnh']
@@ -77,6 +78,8 @@ export function RongHo() {
         </div>
         {side('h')}
       </section>
+
+      <RoadBoard road={st.road ?? [...st.recent].reverse().map((r) => r.win)} />
 
       <section className="rounded-[20px] bg-[linear-gradient(#7d1222,#4e0912)] px-2 pt-2.5 pb-2 shadow-[0_0_0_1.5px_#f3c96a,0_0_0_3.5px_#2a0308,0_0_0_4.5px_#b8862f]">
         <div className="grid grid-cols-3 gap-1.5">{TILES.main.map(([k, l, c]) => <Tile key={k} {...tp(k)} label={l} color={c} tall />)}</div>

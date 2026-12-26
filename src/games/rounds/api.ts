@@ -20,6 +20,7 @@ export interface RoundState {
   feed?: { name: string; choice: string; amount: number; payout: number | null; t: number }[]
   players?: { name: string; amount: number; payout: number | null }[]
   top?: { name: string; won: number }[]
+  road?: string[]
 }
 
 export function useRound(game: Game) {

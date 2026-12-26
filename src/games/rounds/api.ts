@@ -90,22 +90,36 @@ export function useRound(game: Game) {
   }, [st, phase, game, load])
 
   // Ai đang mở trò này (kênh hiện diện của Supabase Realtime).
-  const [online, setOnline] = useState<string[]>([])
+  const [online, setOnline] = useState<{ uid: string; name: string }[]>([])
+  const [totals, setTotals] = useState<Record<string, number>>({})
   useEffect(() => {
     let ch: RealtimeChannel | null = null, dead = false
     void connect().then(async (c) => {
       if (dead) return
       const { data } = await c.auth.getUser()
-      ch = c.channel(`mg-${game}`, { config: { presence: { key: data.user?.id ?? crypto.randomUUID() } } })
+      const me = data.user?.id ?? crypto.randomUUID()
+      setOnline([{ uid: me, name: usePrefs.getState().name || 'Khách' }])
+      ch = c.channel(`mg-${game}`, { config: { presence: { key: me } } })
       ch.on('presence', { event: 'sync' }, () => {
         const st = ch!.presenceState<{ name: string }>()
-        setOnline(Object.values(st).map((v) => v[0]?.name ?? 'Khách'))
+        const list = Object.entries(st).map(([uid, v]) => ({ uid, name: v[0]?.name ?? 'Khách' }))
+        setOnline(list.some((x) => x.uid === me) ? list : [{ uid: me, name: usePrefs.getState().name || 'Khách' }, ...list])
       }).subscribe((s) => { if (s === 'SUBSCRIBED') void ch!.track({ name: usePrefs.getState().name || 'Khách' }) })
     }).catch(() => undefined)
     return () => { dead = true; if (ch) void ch.unsubscribe() }
   }, [game])
 
-  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online }
+  // Tổng xu đã ăn (cộng dồn mọi ván, thua không trừ) của những người đang mở trò.
+  const ids = online.map((o) => o.uid).filter((x) => /^[0-9a-f-]{36}$/.test(x)).sort().join(',')
+  const resultIn = !!result
+  useEffect(() => {
+    if (!ids) return
+    const get = () => void rpc<Record<string, number>>('round_totals', { p_game: game, p_ids: ids.split(',') }).then(setTotals).catch(() => undefined)
+    get(); const i = setInterval(get, 8000)
+    return () => clearInterval(i)
+  }, [ids, game, resultIn])
+
+  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online, totals }
 }
 
 export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

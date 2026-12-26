@@ -125,6 +125,9 @@ const uuid = () => crypto.randomUUID()
   const xuH = Number((await q(`select xu from public.wallets where user_id=$1`, [h]))[0].xu)
   const A = best7([...r.r, ...r.b]), B = best7([...r.h, ...r.b]), win = cmp(A, B) > 0 ? 'r' : cmp(A, B) < 0 ? 'h' : 'd'
   ok(win === r.win, `Rồng Hổ: bên thắng (${r.win}) khớp khi chấm lại`)
+  const tot = (await q(`select public.round_totals('rh', $1::uuid[]) t`, [[h]]))[0].t
+  const won = r.keys.reduce((t, k) => t + Math.floor(1000 * M[k]), 0) + Number(r.jackpot_paid)
+  ok(Number(tot[h] ?? 0) === won - Number(r.jackpot_paid), `tổng xu đã ăn chỉ cộng tiền ăn, thua không trừ (${tot[h] ?? 0})`)
   ok(xuH === exp, `Rồng Hổ: trúng ${r.keys.join(', ')} → ví ${xuH} xu, đúng như phải trả`)
 
   // Jackpot Đu Quay: ra Pháo hoa thì người đặt nhiều nhất nhận nửa hũ.

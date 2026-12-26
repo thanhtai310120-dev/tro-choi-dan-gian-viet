@@ -10,7 +10,7 @@ import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, Resu
 const W = 390, H = 404, CX = 195, CY = 195, R = 140
 
 export function DuQuay() {
-  const { st, err, phase, into, period, result, start, bet, reload, online } = useRound('dq')
+  const { st, err, phase, into, period, result, start, bet, reload, online, totals } = useRound('dq')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
@@ -93,7 +93,7 @@ export function DuQuay() {
         <span className="flex min-w-0 gap-1 overflow-hidden">{recent.map((r, i) => <span key={i} title={name(r.k)} className={`grid size-7 shrink-0 place-items-center rounded-full bg-[#fff8ea] ${i === 0 && shown ? 'shadow-[0_0_0_2px_#fff2b8,0_0_10px_#ffd56a]' : 'shadow-[inset_0_0_0_1px_#b8862f]'}`}><MonArt k={r.k} size={22} /></span>)}</span>
       </div>
 
-      <LivePanel st={st} online={online} label={(k) => trays.find((t) => t.k === k)?.name ?? name(k)} />
+      <LivePanel st={st} online={online} totals={totals} label={(k) => trays.find((t) => t.k === k)?.name ?? name(k)} />
 
       {shown && <ResultCard icon={<MonArt k={result!.k} size={50} />} left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : `Ra ${name(result!.k)}`}

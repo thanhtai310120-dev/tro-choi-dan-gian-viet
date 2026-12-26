@@ -21,7 +21,7 @@ export const RH_NAME: Record<string, string> = { r: 'Rồng thắng', h: 'Hổ t
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
-  const { st, err, phase, into, period, result, start, bet, reload, online } = useRound('rh')
+  const { st, err, phase, into, period, result, start, bet, reload, online, totals } = useRound('rh')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -60,7 +60,7 @@ export function RongHo() {
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-2.5 px-3 pt-3 pb-32">
+    <main className="mx-auto flex w-full max-w-md flex-col gap-2.5 px-3 pt-3 pb-40">
       <RoundHeader title="Rồng Hổ" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} />
       <PhaseBar phase={phase} into={into} bet={st.bet_secs} show={st.show_secs} label={!st.enabled ? 'Trò đang tạm tắt' : phase === 'show' ? (shown ? 'Đã lật bài' : 'Đang chia bài') : undefined}
         right={<span className="flex gap-[3px]" aria-label="Bên thắng các ván gần đây">{st.recent.slice(0, 8).reverse().map((r, i) => <i key={i} className="size-2.5 rounded-full shadow-[0_0_0_1px_#0006]" style={{ background: r.win === 'r' ? '#e0263c' : r.win === 'h' ? '#3a7fd0' : '#f3c96a' }} />)}</span>} />
@@ -89,7 +89,7 @@ export function RongHo() {
         </div>
       </section>
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b></> : can ? 'Chọn mức cược ở dưới rồi bấm vào ô để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
-      <LivePanel st={st} online={online} label={(k) => RH_NAME[k] ?? k} />
+      <LivePanel st={st} online={online} totals={totals} label={(k) => RH_NAME[k] ?? k} />
 
       {shown ? <ResultCard left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : result!.win === 'd' ? 'Hai bên hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng`}

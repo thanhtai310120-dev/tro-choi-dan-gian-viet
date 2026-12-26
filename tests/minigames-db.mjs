@@ -74,7 +74,8 @@ const mkUser = async () => (await q(`insert into auth.users default values retur
 const call = async (c, sql, args) => { try { return { rows: (await c.query(sql, args)).rows } } catch (e) { return { err: e.message } } }
 const uuid = () => crypto.randomUUID()
 {
-  await q(`update mg.config set bet_secs = 100, show_secs = 20`) // cửa sổ đặt cược dài để ván thử không bị đóng giữa chừng
+  await q(`update mg.config set bet_secs = 100, show_secs = 20`)
+  await q(`update mg.config set bets = '{1000,5000,10000,20000}' where game = 'rh'`) // mức thử nhỏ để ví thử đủ đặt // cửa sổ đặt cược dài để ván thử không bị đóng giữa chừng
   const now = (await q(`select floor(extract(epoch from clock_timestamp()))::bigint s`))[0].s
   if (Number(now) % 120 > 95) await new Promise((r) => setTimeout(r, (121 - (Number(now) % 120)) * 1000))
   const u = await mkUser(); await asUser(db, u)
@@ -198,6 +199,7 @@ const uuid = () => crypto.randomUUID()
   ok(tx.length >= 2 && 'payout' in tx[0], 'xem được lịch sử giao dịch để xuất CSV')
   await q(`delete from public.profiles where id = $1`, [ad])
   await q(`update mg.config set bet_secs = 30, show_secs = case game when 'dq' then 9 else 10 end`)
+  await q(`update mg.config set bets = '{5000,10000,20000,50000}' where game = 'rh'`)
 }
 // ---------- Tặng xu ----------
 console.log('Tặng xu')
@@ -226,6 +228,18 @@ console.log('Tặng xu')
   const guest = await mkUser(); await asUser(db, guest)
   ok(/GIFT_NEED_ACCOUNT/.test((await call(db, `select public.gift_xu($1, $2, 10)`, [uuid(), bName])).err ?? ''), 'khách chưa có tài khoản không tặng được')
   ok(/NOT_ADMIN/.test((await call(db, `select public.admin_gifts()`)).err ?? ''), 'người thường không xem được lịch sử tặng của mọi người')
+  // Mã số 6 chữ số.
+  const codes = (await q(`select code from public.profiles where id = any($1::uuid[])`, [[a, b]])).map((r) => r.code)
+  ok(codes.every((c) => /^\d{6}$/.test(c)) && codes[0] !== codes[1], 'mỗi tài khoản có mã số 6 chữ số riêng')
+  const bCode = (await q(`select code from public.profiles where id = $1`, [b]))[0].code
+  await asUser(db, a); await q(`update public.wallets set xu = 5000 where user_id = $1`, [a])
+  const look = (await q(`select public.gift_lookup($1) r`, [bCode]))[0].r
+  ok(look.name === bName && look.self === false, 'nhập mã số thấy tên người nhận')
+  ok((await q(`select public.gift_lookup('000000') r`))[0].r === null, 'mã số không có thì không thấy ai')
+  await q(`update public.xu_gifts set created_at = created_at - interval '2 days' where from_id = $1`, [a])
+  const before = Number((await q(`select xu from public.wallets where user_id=$1`, [b]))[0].xu)
+  const rc = (await q(`select public.gift_xu($1, $2, 2000) r`, [uuid(), bCode]))[0].r
+  ok(rc.xu === 3000 && Number((await q(`select xu from public.wallets where user_id=$1`, [b]))[0].xu) === before + 2000, 'tặng bằng mã số')
 }
 
 await db.end()

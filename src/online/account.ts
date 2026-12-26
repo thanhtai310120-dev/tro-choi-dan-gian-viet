@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import { connect, OnlineError, rawClient, resetSession, rpc } from './backend'
 import { useWallet } from '../games/wallet'
 
-export type Profile = { id: string; username: string; display_name: string; xu: number }
+export type Profile = { id: string; username: string; display_name: string; xu: number; code?: string }
 
 export const normalizeUsername = (u: string) => u.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 

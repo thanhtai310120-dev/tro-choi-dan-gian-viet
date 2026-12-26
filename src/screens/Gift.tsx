@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Gift } from 'lucide-react'
 import { Modal } from '../components/ui'
-import { normalizeUsername, useAccount } from '../online/account'
+import { useAccount } from '../online/account'
 import { connect, OnlineError, rpc } from '../online/backend'
 import { useWallet } from '../games/wallet'
 import { toast } from '../store/ui'
@@ -22,13 +22,20 @@ export function GiftPanel() {
   const [to, setTo] = useState(''), [amt, setAmt] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [hist, setHist] = useState<{ left_today: number; items: Item[] } | null>(null), [ask, setAsk] = useState<{ to: string; n: number } | null>(null)
   const n = Math.round(Number(amt.replace(/\D/g, '')) || 0), left = hist?.left_today ?? GIFT_DAY
+  const [who, setWho] = useState<{ code: string; name: string | null; self?: boolean } | null>(null)
+  useEffect(() => {
+    if (!/^\d{6}$/.test(to)) { setWho(null); return }
+    let dead = false
+    rpc<{ name: string; self: boolean } | null>('gift_lookup', { p_code: to }).then((r) => { if (!dead) setWho({ code: to, name: r?.name ?? null, self: r?.self }) }).catch(() => undefined)
+    return () => { dead = true }
+  }, [to])
   const load = useCallback(() => void connect().then(() => rpc<{ left_today: number; items: Item[] }>('gift_history', {})).then(setHist).catch(() => undefined), [])
-  useEffect(load, [load])
+  useEffect(() => { load(); addEventListener('gift-received', load); return () => removeEventListener('gift-received', load) }, [load])
 
   const check = () => {
-    const u = normalizeUsername(to)
-    if (!u) return 'Nhập tên đăng nhập của người nhận.'
-    if (u === me.username) return 'Không tặng cho chính mình được.'
+    if (!/^\d{6}$/.test(to)) return 'Nhập đủ 6 chữ số mã người nhận.'
+    if (to === me.code || who?.self) return 'Không tặng cho chính mình được.'
+    if (who && who.code === to && !who.name) return 'Không có tài khoản nào có mã số này.'
     if (n < 1) return 'Nhập số xu muốn tặng.'
     if (n > GIFT_MAX) return `Mỗi lần tặng tối đa ${fmt(GIFT_MAX)} xu.`
     if (n > left) return `Hôm nay bạn chỉ còn tặng được ${fmt(left)} xu.`
@@ -49,17 +56,18 @@ export function GiftPanel() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const bad = check(); if (bad) { setErr(bad); return }
-    const u = normalizeUsername(to)
-    if (n >= CONFIRM_FROM) setAsk({ to: u, n }); else void send(u, n)
+    if (n >= CONFIRM_FROM) setAsk({ to, n }); else void send(to, n)
   }
 
   return (
     <section className="panel p-5" aria-labelledby="gift-h">
       <h2 id="gift-h" className="flex items-center gap-2 font-slab text-xl font-black"><Gift size={20} className="text-[#f3c96a]" /> Tặng xu</h2>
-      <p className="mt-1 text-sm text-muted">Tặng cho bạn cùng chơi đã có tài khoản. Hôm nay còn tặng được <b className="text-ink">{fmt(left)}</b> xu.</p>
+      <p className="mt-1 text-sm text-muted">Nhập mã số của bạn mình (xem trong trang Tài khoản của họ) và số xu. Hôm nay còn tặng được <b className="text-ink">{fmt(left)}</b> xu.</p>
       <form className="mt-3 space-y-3" onSubmit={submit} noValidate>
-        <label className="block text-sm font-extrabold">Tên đăng nhập người nhận
-          <input className="field mt-1.5" autoCapitalize="none" autoComplete="off" maxLength={20} value={to} onChange={(e) => { setTo(e.target.value); setErr('') }} placeholder="Ví dụ: bò né" /></label>
+        <label className="block text-sm font-extrabold">Mã số người nhận
+          <input className="field mt-1.5 font-mono tracking-[0.2em]" inputMode="numeric" autoComplete="off" maxLength={6} value={to} onChange={(e) => { setTo(e.target.value.replace(/\D/g, '').slice(0, 6)); setErr('') }} placeholder="6 chữ số, ví dụ 482915" /></label>
+        {who && who.code === to && <p className={`-mt-1 text-sm font-semibold ${who.name && !who.self ? 'text-[#7ee2a8]' : 'text-[#ffb3bb]'}`} aria-live="polite">
+          {who.self ? 'Đây là mã số của bạn.' : who.name ? <>Người nhận: <b>{who.name}</b></> : 'Không có tài khoản nào có mã số này.'}</p>}
         <label className="block text-sm font-extrabold">Số xu
           <input className="field mt-1.5 tabular-nums" inputMode="numeric" value={n ? fmt(n) : amt} onChange={(e) => { setAmt(e.target.value.replace(/\D/g, '').slice(0, 8)); setErr('') }} placeholder={`Tối đa ${fmt(GIFT_MAX)}`} /></label>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn nhanh số xu">
@@ -82,7 +90,7 @@ export function GiftPanel() {
       </ul>
 
       {ask && <Modal title="Xác nhận tặng xu" onClose={() => setAsk(null)}>
-        <p className="mt-4 text-pretty">Tặng <b className="text-[#f3c96a]">{fmt(ask.n)} xu</b> cho tài khoản <b>{ask.to}</b>? Xu đã tặng không lấy lại được.</p>
+        <p className="mt-4 text-pretty">Tặng <b className="text-[#f3c96a]">{fmt(ask.n)} xu</b> cho <b>{who?.name ?? 'người chơi'}</b> (mã số {ask.to})? Xu đã tặng không lấy lại được.</p>
         <div className="mt-4 flex gap-2">
           <button className="btn btn-soft flex-1" onClick={() => setAsk(null)}>Thôi</button>
           <button className="btn btn-gold flex-[1.4]" disabled={busy} onClick={() => void send(ask.to, ask.n)}>{busy ? 'Đang tặng…' : 'Tặng luôn'}</button>
@@ -101,7 +109,7 @@ export function useGiftInbox() {
     const check = () => void rpc<{ name: string | null; amount: number }[]>('gift_inbox', {}).then((list) => {
       if (dead || !list.length) return
       const total = list.reduce((t, g) => t + Number(g.amount), 0), who = [...new Set(list.map((g) => g.name ?? 'Một người chơi'))]
-      sfx.win(); toast(`${who.join(', ')} vừa tặng bạn ${fmt(total)} xu!`, 'good'); void useWallet.getState().refresh()
+      sfx.win(); toast(`${who.join(', ')} vừa tặng bạn ${fmt(total)} xu!`, 'good'); void useWallet.getState().refresh(); dispatchEvent(new Event('gift-received'))
     }).catch(() => undefined)
     check(); const i = setInterval(check, 20_000)
     const vis = () => { if (!document.hidden) check() }

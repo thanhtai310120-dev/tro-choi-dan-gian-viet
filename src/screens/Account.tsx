@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LogOut, UserRound } from 'lucide-react'
+import { Copy, LogOut, UserRound } from 'lucide-react'
 import { Page } from '../components/ui'
 import { checkForm, login, logout, register, rename, useAccount } from '../online/account'
 import { errorText, onlineConfigured, rpc } from '../online/backend'
@@ -76,6 +76,9 @@ function Signed() {
         <div className="min-w-0">
           <p className="truncate font-slab text-2xl font-black">{profile.display_name}</p>
           <p className="text-sm text-muted">Tên đăng nhập: {profile.username}</p>
+          {profile.code && <button className="mt-1 flex items-center gap-1.5 rounded-lg bg-[#2a0308] px-2 py-1 text-sm" aria-label={`Chép mã số nhận xu ${profile.code}`}
+            onClick={async () => { try { await navigator.clipboard.writeText(profile.code!); toast('Đã chép mã số. Gửi cho bạn để được tặng xu.', 'good') } catch { toast(`Mã số của bạn: ${profile.code}`) } }}>
+            <span className="text-muted">Mã số nhận xu</span><b className="font-mono text-base tracking-[0.15em] text-[#f3c96a]">{profile.code}</b><Copy size={14} className="text-muted" /></button>}
           <p className="mt-1 flex items-center gap-1.5 font-extrabold"><i className="coin" />{xu.toLocaleString('vi-VN')} xu</p>
         </div>
       </section>

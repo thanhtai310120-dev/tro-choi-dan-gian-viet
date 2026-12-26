@@ -42,7 +42,8 @@ export function kindOf(h: number[]): XDKind {
   if (t > 21) return 'quac'
   return h.length === 5 ? 'ngulinh' : 'diem'
 }
-const STRENGTH: Record<XDKind, number> = { xiban: 4, xidach: 3, ngulinh: 2, diem: 1, quac: 0 }
+/** Xì bàn lớn nhất; Xì dách và Ngũ linh ngang nhau (gặp nhau thì hòa). */
+const STRENGTH: Record<XDKind, number> = { xiban: 4, xidach: 3, ngulinh: 3, diem: 1, quac: 0 }
 const MULT: Record<XDKind, number> = { xiban: 3, xidach: 2, ngulinh: 2, diem: 1, quac: 1 }
 export const KIND_NAME: Record<XDKind, string> = { xiban: 'Xì bàn', xidach: 'Xì dách', ngulinh: 'Ngũ linh', diem: 'nút', quac: 'Quắc' }
 export const handName = (h: number[]) => { const k = kindOf(h); return k === 'diem' ? `${total(h)} nút` : k === 'quac' ? `Quắc (${total(h)})` : KIND_NAME[k] }

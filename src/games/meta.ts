@@ -23,7 +23,7 @@ export const META: Record<GameId, Meta> = {
       'Mỗi nhà con được chia 2 lá, lần lượt rút thêm hoặc dằn (dừng). Nhà cái rút sau cùng, phải đủ 15 nút mới được dằn. Tối đa 5 lá. Bạn luôn tự bấm Dằn, kể cả khi đã quắc: không ai dằn hộ và người khác không biết bạn quắc cho tới lúc lật bài.',
       'Lá 2 đến 10 tính theo số, J Q K là 10 nút. A: khi có 2 lá thì là 10 hoặc 11, từ 3 lá trở lên thì là 1 hoặc 10 (tự chọn cách có lợi nhất).',
       'Phải đủ 16 nút mới được dằn. Quá 21 nút là quắc (thua), nhưng nếu nhà cái cũng quắc thì hòa.',
-      'Bài đặc biệt từ lớn xuống: Xì bàn (2 lá A) ăn gấp 3, Xì dách (A với 10, J, Q hoặc K) ăn gấp 2, Ngũ linh (5 lá không quá 21) ăn gấp 2. Nhà cái có bài này thì người chơi đền theo đúng mức đó.',
+      'Bài đặc biệt: Xì bàn (2 lá A) lớn nhất, ăn được cả Xì dách và Ngũ linh, ăn gấp 3. Xì dách (A với 10, J, Q hoặc K) và Ngũ linh (5 lá không quá 21) ngang nhau: gặp nhau thì hòa, ăn bài thường gấp 2. Nhà cái có bài này thì người chơi đền theo đúng mức đó.',
       'Còn lại so nút với nhà cái: hơn thì ăn tiền cược, kém thì mất, bằng thì hòa. Máy làm cái thì rút tới khi đủ 17 nút. Người làm cái ăn hay đền cho từng nhà con.',
       'Hết xu thì được lì xì lại 1.000 xu. Xu chỉ để chơi vui, không đổi ra tiền.',
     ],

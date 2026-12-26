@@ -50,6 +50,10 @@ describe('Xì Dzách', () => {
   })
   it('so với nhà cái', () => {
     expect(xdVs(C('A♠ A♥'), C('A♣ K♥'))).toBe(3); expect(xdVs(C('10♠ 9♥'), C('10♣ 8♥'))).toBe(1); expect(xdVs(C('10♠ 8♥'), C('10♣ 8♦'))).toBe(0)
+    // Ngũ linh ngang Xì dách: gặp nhau thì hòa; Xì bàn ăn cả hai.
+    expect(xdVs(C('2♠ 3♥ 4♦ 5♣ 6♠'), C('A♣ K♥'))).toBe(0); expect(xdVs(C('A♣ K♥'), C('2♠ 3♥ 4♦ 5♣ 6♠'))).toBe(0)
+    expect(xdVs(C('A♠ A♥'), C('2♠ 3♥ 4♦ 5♣ 6♠'))).toBe(3); expect(xdVs(C('2♠ 3♥ 4♦ 5♣ 6♠'), C('A♠ A♥'))).toBe(-3)
+    expect(xdVs(C('2♠ 3♥ 4♦ 5♣ 6♠'), C('10♣ 9♦'))).toBe(2)
     expect(xdVs(C('K♠ Q♥ 5♦'), C('K♣ Q♦ 5♣'))).toBe(0); expect(xdVs(C('K♠ Q♥ 5♦'), C('10♣ 7♦'))).toBe(-1); expect(xdVs(C('10♣ 7♦'), C('A♣ K♥'))).toBe(-2)
   })
   it('chưa đủ 16 nút không được dằn', () => {

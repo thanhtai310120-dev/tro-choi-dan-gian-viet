@@ -1,3 +1,4 @@
+import { MAX_BET } from '../core/types'
 import { Stepper } from '../../components/ui'
 import type { CSSProperties, ReactNode } from 'react'
 import { Bot } from 'lucide-react'
@@ -54,7 +55,7 @@ export function SeatSwitch({ humans, me, names, setMe, done }: { humans?: number
 
 /** Chọn tiền cược ván này: gõ số tùy ý hoặc bấm nhanh. Không quá số xu đang có. */
 export function BetPicker({ chips, value, base, onBet, onReady, ready, busy }: { chips: number; value: number; base: number; onBet: (n: number) => void; onReady: () => void; ready: boolean; busy?: boolean }) {
-  const max = Math.max(1, chips), quick = [...new Set([base, base * 2, base * 5, base * 10].filter((x) => x <= max))].slice(0, 4)
+  const max = Math.max(1, Math.min(chips, MAX_BET)), quick = [...new Set([base, base * 2, base * 5, base * 10].filter((x) => x <= max))].slice(0, 4)
   if (ready) return <p className="grid min-h-12 place-items-center rounded-xl bg-[#2a0308e6] shadow-[inset_0_0_0_1px_#b8862f88] text-sm font-semibold">Đã chốt cược {value.toLocaleString('vi-VN')} xu, chờ người khác</p>
   return (
     <div className="space-y-2 rounded-2xl bg-[#2a0308e6] shadow-[inset_0_0_0_1px_#b8862f88] p-2">

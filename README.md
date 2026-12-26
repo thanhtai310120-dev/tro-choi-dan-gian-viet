@@ -14,7 +14,7 @@ Mở từ Sảnh (`#dq`, `#rh`). Mọi người chơi chung một ván: 30 giây
 
 - **Đu Quay**: 8 cabin món Tết (×5 đến ×45), Mâm ngọt / Mâm mặn, ô Pháo hoa không ai trúng. Xác suất mỗi ô ≈ 95% ÷ hệ số.
 - **Rồng Hổ**: luật Xì tố. Cược bên thắng, hai lá trên tay, bộ bài của bên thắng. Tỉ lệ trả tính từ 2 triệu ván chia thử.
-- **Ví xu** nằm trên máy chủ (bảng `wallets`, sổ `wallet_ledger`). Thắng thua của lô tô và các trò Tết vẫn tính trên máy người chơi nên máy chủ ghi có giới hạn (mỗi lần tối đa 3 triệu, cộng tối đa 5 triệu mỗi giờ).
+- **Ví xu** nằm trên máy chủ (bảng `wallets`, sổ `wallet_ledger`). Thắng thua của lô tô và các trò Tết vẫn tính trên máy người chơi nên máy chủ ghi có giới hạn (mỗi lần tối đa 50 triệu, cộng tối đa 200 triệu mỗi giờ). Mức cược mỗi lần tối đa 1.000.000 xu.
 - **Quản trị** (`#admin`): chỉ tài khoản có tên trong bảng `mg.admins` (mặc định `tài`). Sửa ô thưởng, hệ số, xác suất (phải đủ 100%), mức cược, thời gian, Jackpot, bật/tắt trò; xem thống kê, giao dịch; xuất CSV.
 - Migration `0005_minigames.sql`; kiểm tra phần máy chủ bằng `node tests/minigames-db.mjs` (cần `scripts/testdb.sh`).
 

@@ -1,5 +1,5 @@
 /** Bầu Cua Tôm Cá: đặt xu lên 6 linh vật, lắc 3 hột. Ra bao nhiêu mặt thì ăn bấy nhiêu lần tiền cược, không ra thì mất cược. */
-import { CAI_MODES, clampInt, finish, Illegal, oneOf, pickCai, say, type BaseState, type Engine, type Seat } from './core/types'
+import { CAI_MODES, MAX_BET, clampInt, finish, Illegal, oneOf, pickCai, say, type BaseState, type Engine, type Seat } from './core/types'
 
 export const SYMBOLS = ['Nai', 'Bầu', 'Gà', 'Cá', 'Cua', 'Tôm'] as const
 export const CHIPS = [10, 20, 50, 100]
@@ -52,6 +52,7 @@ export const baucua: Engine<BCuaState, BCuaMove> = {
     const k = Math.trunc(Number(move.bet)), amt = Math.round(Number(move.amt))
     if (!(k >= 0 && k < 6) || !(amt >= 1)) throw new Illegal('BAD_ACTION')
     if (staked(s.bets[seat]) + amt > s.chips[seat]) throw new Illegal('NOT_ENOUGH_XU')
+    if (staked(s.bets[seat]) + amt > MAX_BET) throw new Illegal('BET_TOO_BIG')
     return { ...s, bets: s.bets.map((b, i) => (i === seat ? b.map((x, j) => (j === k ? x + amt : x)) : b)) }
   },
   tick(s, now) {

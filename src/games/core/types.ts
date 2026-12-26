@@ -68,6 +68,8 @@ export function pickCai(settings: Settings, prevCai: number | null | undefined, 
   return prevCai === null || prevCai === undefined || prevCai < 0 ? 0 : (prevCai + 1) % n
 }
 /** Tiền cược hợp lệ: ít nhất 1 xu, không quá số xu đang có. */
-export const clampBet = (x: unknown, chips: number) => Math.max(1, Math.min(Math.round(Number(x) || 1), Math.max(1, Math.floor(chips))))
+/** Mức cược mỗi ván: từ 1 xu tới 1.000.000 xu, không quá số xu đang có. */
+export const MAX_BET = 1000000
+export const clampBet = (x: unknown, chips: number) => Math.max(1, Math.min(Math.round(Number(x) || 1), MAX_BET, Math.max(1, Math.floor(chips))))
 /** Máy chọn mức cược: gấp 1 đến 3 lần mức gợi ý, không quá số xu. */
 export const botBet = (base: number, chips: number, rng: Rng) => clampBet(base * [1, 1, 2, 3][rng(4)], chips)

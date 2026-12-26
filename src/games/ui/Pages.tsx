@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Bot, Plus, Trash2, Wifi, WifiOff } from 'lucide-react'
-import { Page, Row, Segmented, Stepper } from '../../components/ui'
+import { Bot, Plus, Settings2, Trash2, Wifi, WifiOff } from 'lucide-react'
+import { Modal, Page, Row, Segmented, Stepper } from '../../components/ui'
 import { onlineConfigured } from '../../online/backend'
 import { usePrefs } from '../../store/settings'
 import { go, toast } from '../../store/ui'
@@ -58,6 +58,37 @@ function FieldInput({ f, value, onChange }: { f: Field; value: Settings; onChang
 function SettingsFields({ m, value, onChange }: { m: Meta; value: Settings; onChange: (s: Settings) => void }) {
   return <>{m.fields.map((f) => <Row key={f.key} label={f.label} hint={f.hint}><FieldInput f={f} value={value} onChange={onChange} /></Row>)}</>
 }
+const QUICK_BETS = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]
+const short = (n: number) => (n >= 1000000 ? `${n / 1000000}M` : n >= 1000 ? `${n / 1000}K` : String(n))
+/** Mức cược hiện tại của bàn, để hiện trên thanh trên cùng. */
+const betText = (m: Meta, v: Settings) => { const f = m.fields.find((x) => x.key === 'bet'); return f ? `cược ${Number(v.bet ?? 0).toLocaleString('vi-VN')} xu` : '' }
+
+/** Cài đặt bàn ngay trong phòng: mức cược, ai làm cái, thời gian. Lưu xong áp dụng từ ván sau. */
+function TableSettings({ m, value, canEdit, onSave, onClose }: { m: Meta; value: Settings; canEdit: boolean; onSave: (s: Settings) => Promise<boolean> | boolean | void; onClose: () => void }) {
+  const [draft, setDraft] = useState<Settings>(value), [saving, setSaving] = useState(false)
+  const changed = m.fields.some((f) => String(draft[f.key]) !== String(value[f.key]))
+  return (
+    <Modal title="Cài đặt bàn" onClose={onClose}>
+      <p className="mt-3 text-sm text-muted">{canEdit ? 'Đổi xong bấm Lưu. Ván đang chơi giữ nguyên, ván sau dùng cài đặt mới.' : 'Chỉ chủ bàn đổi được cài đặt. Bạn đang xem cài đặt hiện tại.'}</p>
+      <fieldset disabled={!canEdit || saving} className="disabled:opacity-80">
+        {m.fields.map((f) => (
+          <Row key={f.key} label={f.label} hint={f.hint}>
+            <div className="flex flex-col items-start gap-2">
+              <FieldInput f={f} value={draft} onChange={setDraft} />
+              {f.key === 'bet' && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn nhanh mức cược">
+                {QUICK_BETS.map((b) => <button key={b} type="button" onClick={() => setDraft({ ...draft, bet: b })} aria-pressed={Number(draft.bet) === b}
+                  className={`min-h-9 rounded-lg px-2.5 text-sm font-extrabold tabular-nums ${Number(draft.bet) === b ? 'btn-gold' : 'bg-panel2 hover:bg-panel'}`}>{short(b)}</button>)}
+              </div>}
+            </div>
+          </Row>))}
+      </fieldset>
+      {canEdit && <button className="btn btn-gold mt-4 w-full" disabled={!changed || saving}
+        onClick={async () => { setSaving(true); const ok = await onSave(draft); setSaving(false); if (ok !== false) { toast('Đã lưu. Ván sau dùng cài đặt mới.', 'good'); onClose() } }}>{saving ? 'Đang lưu…' : 'Lưu cài đặt'}</button>}
+    </Modal>
+  )
+}
+const GearBtn = ({ onClick }: { onClick: () => void }) => <button className="icon-btn" onClick={onClick} aria-label="Cài đặt bàn"><Settings2 size={18} /></button>
+
 /** Chỉnh nhanh cho ván sau trong bảng kết quả: ai làm cái, hoặc mức cược của bàn (trò không có nhà cái). */
 function NextHand({ m, value, onChange }: { m: Meta; value: Settings; onChange: (s: Settings) => void }) {
   const hasCai = m.fields.some((f) => f.key === 'cai'), list = m.fields.filter((f) => (hasCai ? f.key === 'cai' : f.key === 'bet'))
@@ -117,25 +148,28 @@ export function GameSetup({ game }: { game: string }) {
 /** Ván trên máy này. Bài giấu thì che màn hình khi đổi người cầm máy. */
 export function LocalGame() {
   const { state, game, viewer, act, tick, next, setViewer, mode, settings, setSettings } = useLocalGame(), now = useNow(), [shown, setShown] = useState<number | null>(null)
+  const [gear, setGear] = useState(false)
   const due = state ? localDue() : null
   useEffect(() => { if (!state) { go('home'); return } if (due === null) return; const t = setTimeout(tick, Math.max(0, due - Date.now()) + 20); return () => clearTimeout(t) }, [state, due, tick])
   if (!state || !game) return null
   const E = engineOf(game)!, Board = BOARDS[game]!, humans = state.seats.map((s, i) => (s.bot ? -1 : i)).filter((i) => i >= 0)
   const cover = E.hidden && humans.length > 1 && shown !== viewer && !state.over
   return (
-    <GameShell title={META[game].title} sub={`Ván ${state.hand}, ${mode === 'solo' ? 'chơi với máy' : 'chung một máy'}`} v={state} me={viewer} now={now} autoNext={E.autoNext}
+    <GameShell title={META[game].title} sub={[`Ván ${state.hand}`, mode === 'solo' ? 'chơi với máy' : 'chung một máy', betText(META[game], settings)].filter(Boolean).join(', ')} v={state} me={viewer} now={now} autoNext={E.autoNext}
+      extra={<GearBtn onClick={() => setGear(true)} />}
       onLeave={() => { useLocalGame.getState().clear(); go('g', game) }} onNext={E.autoNext ? undefined : next}
       between={<NextHand m={META[game]} value={settings} onChange={setSettings} />}>
       {cover ? <div className="felt grid flex-1 place-items-center rounded-3xl p-6 text-center text-ink">
         <div><p className="font-slab text-3xl">Tới lượt {state.seats[viewer].name}</p><p className="mt-2">Đưa máy cho {state.seats[viewer].name}, người khác đừng nhìn nhé.</p>
           <button className="btn btn-gold mt-5" onClick={() => setShown(viewer)}>Tôi là {state.seats[viewer].name}, xem bài</button></div></div>
         : <Board v={E.view(state, viewer)} me={viewer} act={(m) => act(viewer, m)} now={now} humans={humans} setMe={setViewer} local />}
+      {gear && <TableSettings m={META[game]} value={settings} canEdit onSave={(x) => setSettings(x)} onClose={() => setGear(false)} />}
     </GameShell>
   )
 }
 
 export function OnlineTable() {
-  const t = useTable(), now = useNow(t.skew)
+  const t = useTable(), now = useNow(t.skew), [gear, setGear] = useState(false)
   useEffect(() => { if (!t.snap) void t.restore().then(() => { if (!useTable.getState().snap) go('home') }) }, [t])
   const s = t.snap
   if (!s) return <Page title="Đang vào bàn…"><p className="panel p-5 text-muted">Đang lấy lại trạng thái bàn chơi.</p></Page>
@@ -147,17 +181,20 @@ export function OnlineTable() {
   if (!v) return (
     <Page title={s.table.name} onBack={() => void t.leave()}>
       <TableLobby code={s.table.code} link={link} seats={s.seats} maxSeats={s.table.maxSeats} isHost={s.me.isHost} meId={s.me.seatId} min={E.min} busy={t.busy}
-        onAddBot={() => void t.addBot()} onKick={(id) => void t.kick(id)} onStart={() => void t.start()} onCopy={() => void copy()} rules={<Rules m={m} />} />
+        onAddBot={() => void t.addBot()} onKick={(id) => void t.kick(id)} onStart={() => void t.start()} onCopy={() => void copy()} rules={<Rules m={m} />}
+        settings={<button className="btn btn-soft btn-sm w-full" onClick={() => setGear(true)}><Settings2 size={17} /> Cài đặt bàn{betText(m, s.table.settings) ? ` · ${betText(m, s.table.settings)}` : ''}</button>} />
+      {gear && <TableSettings m={m} value={s.table.settings} canEdit={s.me.isHost} onSave={(x) => t.update(s.table.name, x)} onClose={() => setGear(false)} />}
     </Page>
   )
   const waiting = s.seats.filter((x) => !v.seats.some((y: Seat) => y.id === x.id))
   return (
-    <GameShell title={s.table.name} sub={`${s.table.code}, ván ${v.hand}${me < 0 ? ', bạn đang chờ ván sau' : ''}`} v={v} me={me < 0 ? null : me} now={now} autoNext={E.autoNext}
+    <GameShell title={s.table.name} sub={[`${s.table.code}, ván ${v.hand}`, betText(m, s.table.settings), me < 0 ? 'bạn đang chờ ván sau' : ''].filter(Boolean).join(', ')} v={v} me={me < 0 ? null : me} now={now} autoNext={E.autoNext}
       onLeave={() => void t.leave()} onNext={s.me.isHost && !E.autoNext ? () => void t.start() : undefined}
       between={s.me.isHost ? <NextHand m={m} value={s.table.settings} onChange={(x) => void t.update(s.table.name, x)} /> : undefined}
-      extra={<>{linkIcon}{s.me.isHost && v.over && s.seats.length < s.table.maxSeats && <button className="icon-btn" onClick={() => void t.addBot()} aria-label="Thêm máy chơi"><Bot size={18} /></button>}<button className="btn btn-soft btn-sm" onClick={() => void copy()}>Mời</button></>}>
+      extra={<>{linkIcon}<GearBtn onClick={() => setGear(true)} />{s.me.isHost && v.over && s.seats.length < s.table.maxSeats && <button className="icon-btn" onClick={() => void t.addBot()} aria-label="Thêm máy chơi"><Bot size={18} /></button>}<button className="btn btn-soft btn-sm" onClick={() => void copy()}>Mời</button></>}>
       {waiting.length > 0 && <p className="mb-1 text-center text-xs text-muted">Chờ ván sau: {waiting.map((x) => x.name).join(', ')}</p>}
       <Board v={v} me={me < 0 ? null : me} act={(mv) => void t.act(mv)} now={now} busy={t.busy} />
+      {gear && <TableSettings m={m} value={s.table.settings} canEdit={s.me.isHost} onSave={(x) => t.update(s.table.name, x)} onClose={() => setGear(false)} />}
     </GameShell>
   )
 }

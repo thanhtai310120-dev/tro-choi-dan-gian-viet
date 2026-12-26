@@ -79,9 +79,9 @@ export function GameShell({ title, sub, v, me, now, children, onLeave, onNext, a
 }
 
 /** Phòng chờ của bàn online. */
-export function TableLobby({ code, link, seats, maxSeats, isHost, meId, min, busy, onAddBot, onKick, onStart, onCopy, rules }: {
+export function TableLobby({ code, link, seats, maxSeats, isHost, meId, min, busy, onAddBot, onKick, onStart, onCopy, rules, settings }: {
   code: string; link: string; seats: { id: string; name: string; bot: boolean; chips: number; isHost: boolean; online: boolean }[]; maxSeats: number; isHost: boolean; meId: string; min: number; busy: boolean
-  onAddBot: () => void; onKick: (id: string) => void; onStart: () => void; onCopy: () => void; rules: ReactNode
+  onAddBot: () => void; onKick: (id: string) => void; onStart: () => void; onCopy: () => void; rules: ReactNode; settings?: ReactNode
 }) {
   return (
     <div className="space-y-4">
@@ -98,6 +98,7 @@ export function TableLobby({ code, link, seats, maxSeats, isHost, meId, min, bus
           </li>))}</ul>
         {isHost && seats.length < maxSeats && <button className="btn btn-soft btn-sm mt-3" disabled={busy} onClick={onAddBot}><Bot size={17} /> Thêm máy chơi</button>}
       </section>
+      {settings}
       <details className="panel p-5"><summary className="cursor-pointer font-slab text-lg">Luật chơi</summary><div className="mt-2 space-y-2 text-sm leading-relaxed text-pretty">{rules}</div></details>
       <div className="sticky bottom-0 -mx-4 px-4 pb-4 pt-2">
         {isHost ? <button className="btn btn-gold min-h-14 w-full text-lg" disabled={busy || seats.length < min} onClick={onStart}>{seats.length < min ? `Cần ít nhất ${min} người hoặc máy` : 'Bắt đầu'}</button>

@@ -159,6 +159,32 @@ await section('account', async () => {
   await r.waitForSelector('text=đã có người dùng', { timeout: 8000 }); ok(true, 'tên đã có người dùng thì không đăng ký trùng')
   for (const x of [p, q, r]) await x.context().close()
 })
+await section('gift', async () => {
+  const reg = async (name, pw) => {
+    const p = await open(390, 844, { muteAll: true }, '#account'); await p.click('role=tab[name="Đăng ký"]')
+    await p.fill('input[autocomplete="username"]', name); await p.fill('input[autocomplete="new-password"] >> nth=0', pw); await p.fill('input[autocomplete="new-password"] >> nth=1', pw)
+    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); return p
+  }
+  const t = Date.now() % 100000, an = `Gửi ${t}`, bn = `Nhận ${t}`
+  const a = await reg(an, 'matkhau1'), b = await reg(bn, 'matkhau2')
+  const aid = (await db.query('select id from public.profiles where username = $1', [an.toLowerCase()])).rows[0].id
+  await db.query('update public.wallets set xu = 3000000 where user_id = $1', [aid])
+  await a.goto(BASE + '#account'); await a.reload(); await a.waitForSelector('#gift-h', { timeout: 10000 })
+  await a.fill('input[placeholder="Ví dụ: bò né"]', bn.toUpperCase()); await a.click('button:has-text("500K")'); await a.click('button:has-text("Tặng 500.000 xu")')
+  await a.waitForSelector('text=Đã tặng 500.000 xu', { timeout: 10000 }).catch(async (e) => { console.log((await a.evaluate(() => document.body.innerText)).slice(0, 900)); throw e }); ok(true, 'tặng 500.000 xu theo tên đăng nhập (gõ hoa vẫn đúng)')
+  await a.click('button:has-text("5M")'); await a.fill('input[placeholder="Ví dụ: bò né"]', bn); await a.click('button:has-text("Tặng 5.000.000 xu")')
+  ok(await a.isVisible('text=không đủ xu'), 'tặng quá số xu đang có thì báo lỗi, không gửi')
+  await a.click('button:has-text("1M")'); await a.click('button:has-text("Tặng 1.000.000 xu")')
+  await a.waitForSelector('text=Xác nhận tặng xu', { timeout: 5000 }); await a.click('button:has-text("Tặng luôn")')
+  await a.waitForSelector('text=Đã tặng 1.000.000 xu', { timeout: 10000 }); ok(true, 'tặng từ 1.000.000 xu phải xác nhận lại')
+  const xa = (await db.query('select xu from public.wallets where user_id = $1', [aid])).rows[0].xu
+  ok(Number(xa) === 1500000, `ví người tặng còn ${xa} xu`)
+  ok(await a.isVisible('text=Tặng Nhận'), 'lịch sử hiện lần tặng')
+  await a.waitForTimeout(5000); await a.fill('input[placeholder="Ví dụ: bò né"]', bn.toLowerCase()); await a.click('button:has-text("100K")'); await a.screenshot({ path: '/tmp/gift.png', fullPage: true }); await a.fill('input[placeholder="Ví dụ: bò né"]', '')
+  await b.goto(BASE + '#account'); await b.waitForSelector(`text=vừa tặng bạn 1.500.000 xu`, { timeout: 25000 }); ok(true, 'người nhận được báo quà')
+  await b.waitForSelector('text=Nhận từ', { timeout: 8000 }); ok(await b.isVisible('text=1.501.000'), 'ví người nhận tăng 1.500.000 xu')
+  for (const x of [a, b]) await x.context().close()
+})
 await section('minigames', async () => {
   await db.query(`update mg.config set bet_secs = 5, show_secs = 6`)
   const p = await open(390, 844, { name: 'Ngân', muteAll: true }, '#dq')

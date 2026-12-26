@@ -199,6 +199,35 @@ const uuid = () => crypto.randomUUID()
   await q(`delete from public.profiles where id = $1`, [ad])
   await q(`update mg.config set bet_secs = 30, show_secs = case game when 'dq' then 9 else 10 end`)
 }
+// ---------- Tặng xu ----------
+console.log('Tặng xu')
+{
+  const mk = async (name) => { const id = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, $2, $3)`, [id, name, name]); await asUser(db, id); await q(`select public.wallet_get()`); return id }
+  const a = await mk('gui' + Date.now() % 100000), bName = 'nhan' + Date.now() % 100000, b = await mk(bName)
+  await q(`update public.wallets set xu = 60000000 where user_id = $1`, [a])
+  await asUser(db, a)
+  const gid = uuid()
+  const r1 = (await q(`select public.gift_xu($1, $2, 1500) r`, [gid, bName.toUpperCase()]))[0].r
+  const r2 = (await q(`select public.gift_xu($1, $2, 1500) r`, [gid, bName]))[0].r
+  const xa = async () => Number((await q(`select xu from public.wallets where user_id=$1`, [a]))[0].xu), xb = async () => Number((await q(`select xu from public.wallets where user_id=$1`, [b]))[0].xu)
+  ok(r1.xu === 60000000 - 1500 && await xb() === 1000 + 1500 && r2.xu === r1.xu, 'tặng 1.500 xu: trừ người gửi, cộng người nhận; gửi lại cùng mã không chuyển lần hai')
+  ok(/GIFT_SELF/.test((await call(db, `select public.gift_xu($1, (select username from public.profiles where id = $2), 10)`, [uuid(), a])).err ?? ''), 'không tự tặng cho mình')
+  ok(/GIFT_NO_USER/.test((await call(db, `select public.gift_xu($1, 'khongcoai_xyz', 10)`, [uuid()])).err ?? ''), 'tên đăng nhập không có thì báo lỗi')
+  ok(/GIFT_AMOUNT/.test((await call(db, `select public.gift_xu($1, $2, 10000001)`, [uuid(), bName])).err ?? ''), 'mỗi lần tối đa 10.000.000 xu')
+  for (let i = 0; i < 4; i++) await q(`select public.gift_xu($1, $2, 10000000)`, [uuid(), bName])
+  ok(/GIFT_DAY_LIMIT/.test((await call(db, `select public.gift_xu($1, $2, 9998501)`, [uuid(), bName])).err ?? ''), 'mỗi ngày tặng tối đa 50.000.000 xu')
+  await q(`update public.wallets set xu = 100 where user_id = $1`, [a])
+  ok(/NO_XU/.test((await call(db, `select public.gift_xu($1, $2, 500)`, [uuid(), bName])).err ?? ''), 'không đủ xu thì không tặng được')
+  const h = (await q(`select public.gift_history() h`))[0].h
+  ok(h.items.length === 5 && h.items.every((x) => x.dir === 'out') && h.left_today === 50000000 - 40001500, 'lịch sử tặng và số còn được tặng hôm nay')
+  await asUser(db, b)
+  const inbox = (await q(`select public.gift_inbox() r`))[0].r, inbox2 = (await q(`select public.gift_inbox() r`))[0].r
+  ok(inbox.length === 5 && inbox2.length === 0, 'người nhận được báo quà mới một lần')
+  const guest = await mkUser(); await asUser(db, guest)
+  ok(/GIFT_NEED_ACCOUNT/.test((await call(db, `select public.gift_xu($1, $2, 10)`, [uuid(), bName])).err ?? ''), 'khách chưa có tài khoản không tặng được')
+  ok(/NOT_ADMIN/.test((await call(db, `select public.admin_gifts()`)).err ?? ''), 'người thường không xem được lịch sử tặng của mọi người')
+}
+
 await db.end()
 console.log(`\n${pass} đạt, ${fail} lỗi`)
 process.exit(fail ? 1 : 0)

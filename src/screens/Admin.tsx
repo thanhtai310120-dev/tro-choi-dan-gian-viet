@@ -13,6 +13,7 @@ import type { DQSlot, DQTray } from '../games/rounds/api'
 type Game = 'dq' | 'rh'
 interface Config { game: Game; enabled: boolean; bets: number[]; bet_secs: number; show_secs: number; jackpot: number; payload: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number } }
 interface Overview { config: Config; rounds: number; bets: number; wagered: number; paid: number; players: number; today_bets: number; today_wagered: number; freq: Record<string, number> }
+interface GiftRow { id: string; from_user: string; from_name: string; to_user: string; to_name: string; amount: number; t: number }
 interface Tx { id: string; created_at: string; start_s: number; name: string; username: string | null; user_id: string; choice: string; amount: number; payout: number | null }
 
 export function AdminPage() {
@@ -27,7 +28,8 @@ export function AdminPage() {
 function Panel() {
   const [game, setGame] = useState<Game>('dq')
   const [ov, setOv] = useState<Overview | null>(null), [cfg, setCfg] = useState<Config | null>(null)
-  const [tx, setTx] = useState<Tx[]>([]), [busy, setBusy] = useState(false)
+  const [tx, setTx] = useState<Tx[]>([]), [busy, setBusy] = useState(false), [gifts, setGifts] = useState<GiftRow[]>([])
+  useEffect(() => { rpc<GiftRow[]>('admin_gifts', { p_limit: 200 }).then(setGifts).catch(() => undefined) }, [])
   const load = useCallback(async () => {
     try {
       const [o, t] = await Promise.all([rpc<Overview>('admin_overview', { p_game: game }), rpc<Tx[]>('admin_transactions', { p_game: game, p_limit: 100 })])
@@ -126,6 +128,17 @@ function Panel() {
                   <td>{t.name}{t.username ? '' : <span className="text-xs text-muted"> (khách)</span>}</td><td>{game === 'rh' ? RH_NAME[t.choice] ?? t.choice : slots.find((s) => s.k === t.choice)?.name ?? cfg.payload.trays?.find((x) => x.k === t.choice)?.name ?? t.choice}</td>
                   <td className="text-right">{fmt(t.amount)}</td><td className={`text-right font-bold ${t.payout ? 'text-[#7ee2a8]' : 'text-muted'}`}>{t.payout === null ? 'chờ' : t.payout ? `+${fmt(t.payout)}` : '0'}</td></tr>))}</tbody>
             </table>{!tx.length && <p className="py-4 text-center text-sm text-muted">Chưa có giao dịch.</p>}</div>
+          </section>
+
+          <section className="panel p-4 sm:p-5">
+            <h2 className="mb-3 font-slab text-xl font-black text-[#f7d36b]">Lịch sử tặng xu</h2>
+            <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-sm">
+              <thead><tr className="text-left text-xs text-[#f3c96a]"><th>Giờ</th><th>Người tặng</th><th>Người nhận</th><th className="text-right">Số xu</th></tr></thead>
+              <tbody>{gifts.map((g) => (
+                <tr key={g.id} className="border-t border-[#b8862f33]"><td className="py-1 text-xs">{new Date(g.t * 1000).toLocaleString('vi-VN')}</td>
+                  <td>{g.from_name} <span className="text-xs text-muted">({g.from_user})</span></td><td>{g.to_name} <span className="text-xs text-muted">({g.to_user})</span></td>
+                  <td className="text-right font-bold text-[#f3c96a]">{fmt(g.amount)}</td></tr>))}</tbody>
+            </table>{!gifts.length && <p className="py-4 text-center text-sm text-muted">Chưa ai tặng xu.</p>}</div>
           </section>
         </>}
       </div>

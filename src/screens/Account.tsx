@@ -6,6 +6,7 @@ import { errorText, onlineConfigured, rpc } from '../online/backend'
 import { usePrefs } from '../store/settings'
 import { go, toast } from '../store/ui'
 import { useWallet } from '../games/wallet'
+import { GiftPanel } from './Gift'
 
 export function AccountPage() {
   const profile = useAccount((s) => s.profile)
@@ -78,6 +79,7 @@ function Signed() {
           <p className="mt-1 flex items-center gap-1.5 font-extrabold"><i className="coin" />{xu.toLocaleString('vi-VN')} xu</p>
         </div>
       </section>
+      <GiftPanel />
       <section className="panel space-y-2 p-5">
         <label className="block text-sm font-extrabold">Tên hiển thị khi vào phòng
           <input className="field mt-1.5" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></label>

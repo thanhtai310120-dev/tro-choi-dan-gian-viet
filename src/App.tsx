@@ -13,6 +13,7 @@ import { DuQuay } from './games/rounds/DuQuay'
 import { RongHo } from './games/rounds/RongHo'
 import { Drum } from './components/art'
 import { restoreAccount } from './online/account'
+import { useGiftInbox } from './screens/Gift'
 import { Play } from './screens/Play'
 import { GameSetup, LocalGame, OnlineTable } from './games/ui/Pages'
 import { SettingsModal } from './screens/SettingsModal'
@@ -46,6 +47,7 @@ export function App() {
   }, [])
   useEffect(() => { if (route.page !== 'home') preloadVoice() }, [route.page])
   useEffect(() => { void restoreAccount() }, [])
+  useGiftInbox()
   return (
     <>
       <div className="fixed inset-0 -z-10 overflow-hidden" style={{ background: 'var(--sky)' }}><Drum className="absolute left-1/2 top-[-60px] w-[min(560px,120vw)] -translate-x-1/2 opacity-[.13]" /></div>

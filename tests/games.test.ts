@@ -184,3 +184,20 @@ describe('Cờ Cá Ngựa', () => {
     expect(target(base([[54], [-1]]), 0, 0, 2)).toBe(56); expect(target(base([[59], [-1]]), 0, 0, 3)).toBeNull(); expect(target(base([[59], [-1]]), 0, 0, 2)).toBe(61)
   })
 })
+
+describe('Xì Dzách bàn 10 người', () => {
+  it('hết bài giữa ván thì xào lại các lá chưa ai cầm, không trùng lá', () => {
+    const E = { ...ENGINES.xidach, autoNext: false }, rng = seeded(21), ss = seats(10), st = E.clean(E.defaults)
+    for (let g = 0; g < 30; g++) {
+      let s = E.start(ss, st, null, 0, rng) as BaseState & { phase: string; deck: number[]; hands: number[][]; dealer: number[] }, t = 0, cut = false
+      for (let k = 0; k < 4000 && !s.over; k++) {
+        if (!cut && s.phase === 'play') { s = { ...s, deck: s.deck.slice(0, 1) }; cut = true }
+        t = Math.max(t + 1, s.due ?? t + 1); s = advance(E, s, () => ss, st, t, rng) as typeof s
+      }
+      expect(s.over).toBe(true)
+      const all = [...s.hands.flat(), ...s.dealer]
+      expect(all.every((c) => Number.isInteger(c) && c >= 0 && c < 52)).toBe(true)
+      expect(new Set(all).size).toBe(all.length)
+    }
+  })
+})

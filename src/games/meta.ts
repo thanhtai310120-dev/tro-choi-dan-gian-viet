@@ -16,7 +16,7 @@ export const META: Record<GameId, Meta> = {
     ],
   },
   xidach: {
-    id: 'xidach', title: 'Xì Dzách', blurb: 'Rút bài sao cho gần 21 nút nhất, đấu với nhà cái. 1 đến 7 người.', color: '#7B2CBF', seats: [1, 7],
+    id: 'xidach', title: 'Xì Dzách', blurb: 'Rút bài sao cho gần 21 nút nhất, đấu với nhà cái. 1 đến 10 người.', color: '#7B2CBF', seats: [1, 10],
     fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1000000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
     rules: [
       'Chọn máy làm cái, bạn làm cái, hoặc lần lượt mỗi người làm cái một ván. Đầu ván mỗi nhà con tự chọn tiền cược (gõ số hoặc bấm nhanh), không quá số xu đang có.',
@@ -29,7 +29,7 @@ export const META: Record<GameId, Meta> = {
     ],
   },
   baicao: {
-    id: 'baicao', title: 'Bài Cào', blurb: 'Ba lá, so nút với nhà cái. Ba tiên là lớn nhất. 1 đến 8 người.', color: '#B9500A', seats: [1, 8],
+    id: 'baicao', title: 'Bài Cào', blurb: 'Ba lá, so nút với nhà cái. Ba tiên là lớn nhất. 1 đến 10 người.', color: '#B9500A', seats: [1, 10],
     fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1000000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }],
     rules: [
       'Chọn máy làm cái, bạn làm cái, hoặc lần lượt mỗi người làm cái một ván. Đầu ván mỗi nhà con tự chọn tiền cược bao nhiêu tùy ý rồi bấm chốt.',

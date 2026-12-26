@@ -1,3 +1,4 @@
+import { cryptoRng } from './core/rng'
 /**
  * Xì Dzách: mỗi nhà con đấu riêng với nhà cái. Rút bài cho gần 21 nút, tối đa 5 lá.
  * Nhà cái có thể là máy (nhà cái riêng) hoặc một người ngồi trong bàn. Đầu ván mỗi nhà con tự chọn tiền cược.
@@ -85,8 +86,15 @@ function settle(s: XDState, now: number): XDState {
     result: s.hands.map((h, i) => (i === s.cai ? `Làm cái: ${handName(s.dealer)}` : `${handName(h)}: ${r[i] > 0 ? 'thắng' : r[i] < 0 ? 'thua' : 'hòa'}`)),
   }
 }
-function hit(s: XDState, seat: number, now: number): XDState {
-  const card = s.deck[0], hands = s.hands.map((h, i) => (i === seat ? [...h, card] : h)), h = hands[seat]
+/** Bàn đông (tới 10 người) có thể rút hết 52 lá: xào lại những lá chưa ai cầm. */
+function refill(s: XDState): XDState {
+  if (s.deck.length) return s
+  const used = new Set([...s.hands.flat(), ...s.dealer]), rest = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c))
+  for (let i = rest.length - 1; i > 0; i--) { const j = cryptoRng(i + 1); [rest[i], rest[j]] = [rest[j], rest[i]] }
+  return { ...s, deck: rest }
+}
+function hit(s0: XDState, seat: number, now: number): XDState {
+  const s = refill(s0), card = s.deck[0], hands = s.hands.map((h, i) => (i === seat ? [...h, card] : h)), h = hands[seat]
   const x: XDState = { ...s, deck: s.deck.slice(1), hands }
   // Đủ 5 lá, đủ 21 hay quá 21 thì tự qua lượt, không rút tiếp và không phải chờ hết giờ. Người khác chỉ thấy là đã dằn.
   if (h.length >= 5 || total(h) >= 21) return stand(x, seat, now)
@@ -95,7 +103,8 @@ function hit(s: XDState, seat: number, now: number): XDState {
 function stand(s: XDState, seat: number, now: number): XDState {
   return nextTurn(say({ ...s, stood: s.stood.map((v, i) => v || i === seat) }, `${s.seats[seat].name} dằn ${s.hands[seat].length} lá.`), seat + 1, now)
 }
-function caiHit(s: XDState, now: number): XDState {
+function caiHit(s0: XDState, now: number): XDState {
+  const s = refill(s0)
   const x: XDState = { ...s, dealer: [...s.dealer, s.deck[0]], deck: s.deck.slice(1) }
   const line = s.cai < 0 ? `Nhà cái rút ${label(s.deck[0])}.` : `${caiName(s)} rút thêm.`
   return { ...say(x, line), turnStart: now, due: now + (caiHuman(s) ? Number(s.settings.turnSec) * 1000 : 900) }
@@ -105,7 +114,7 @@ const caiWantsHit = (h: number[]) => h.length < 5 && total(h) < 17 && !(total(h)
 const startPlay = (s: XDState, now: number): XDState => (s.ready.every(Boolean) ? deal(s, now) : s)
 
 export const xidach: Engine<XDState, XDMove> = {
-  id: 'xidach', name: 'Xì Dzách', min: 1, max: 7, autoNext: true, hidden: true,
+  id: 'xidach', name: 'Xì Dzách', min: 1, max: 10, autoNext: true, hidden: true,
   defaults: { bet: 20, turnSec: 25, betSec: 12, cai: 'may' },
   clean: (r) => ({ bet: clampInt(r.bet, 1, 1000000, 20), turnSec: clampInt(r.turnSec, 10, 90, 25), betSec: clampInt(r.betSec, 5, 60, 12), cai: oneOf(r.cai, CAI_MODES, 'may') }),
   start(seats: Seat[], settings, prev, now, rng) {

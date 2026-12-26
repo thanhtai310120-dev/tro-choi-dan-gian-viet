@@ -10,7 +10,7 @@ Lô tô và 6 trò chơi ngày Tết chạy trên trình duyệt. Lô tô: chơi
 
 ## Hai trò ván chung: Đu Quay và Rồng Hổ
 
-Mở từ Sảnh (`#dq`, `#rh`). Mọi người chơi chung một ván: 15 giây đặt cược, hết giờ **máy chủ** mới bốc kết quả (số ngẫu nhiên mạnh của Postgres), trả thưởng và cộng hũ Jackpot trong cùng một giao dịch; giao diện chỉ diễn hoạt cảnh theo kết quả đó. Mỗi lần bấm đặt cược có một mã riêng nên gửi trùng không bị trừ xu hai lần; ví bị khoá khi trừ cộng nên hai lệnh cùng lúc không làm âm xu.
+Mở từ Sảnh (`#dq`, `#rh`). Mọi người chơi chung một ván: 30 giây đặt cược, hết giờ **máy chủ** mới bốc kết quả (số ngẫu nhiên mạnh của Postgres), trả thưởng và cộng hũ Jackpot trong cùng một giao dịch; giao diện chỉ diễn hoạt cảnh theo kết quả đó. Mỗi lần bấm đặt cược có một mã riêng nên gửi trùng không bị trừ xu hai lần; ví bị khoá khi trừ cộng nên hai lệnh cùng lúc không làm âm xu.
 
 - **Đu Quay**: 8 cabin món Tết (×5 đến ×45), Mâm ngọt / Mâm mặn, ô Pháo hoa không ai trúng. Xác suất mỗi ô ≈ 95% ÷ hệ số.
 - **Rồng Hổ**: luật Xì tố. Cược bên thắng, hai lá trên tay, bộ bài của bên thắng. Tỉ lệ trả tính từ 2 triệu ván chia thử.

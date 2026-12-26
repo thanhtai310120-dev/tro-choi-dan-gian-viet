@@ -218,7 +218,7 @@ await section('minigames', async () => {
   const g = await open(390, 844, { muteAll: true }, '#admin')
   await g.waitForSelector('text=chỉ dành cho quản trị viên', { timeout: 10000 }); ok(true, 'khách không vào được trang quản trị')
   await g.context().close()
-  await db.query(`update mg.config set bet_secs = 15, show_secs = case game when 'dq' then 9 else 10 end`)
+  await db.query(`update mg.config set bet_secs = 30, show_secs = case game when 'dq' then 9 else 10 end`)
 })
 ok(!errors.length, `không có lỗi JavaScript ${[...new Set(errors)].slice(0, 5).join(' | ')}`)
 console.log(`\n${pass} đạt, ${fail} lỗi`); await browser.close(); await db.end(); process.exit(fail ? 1 : 0)

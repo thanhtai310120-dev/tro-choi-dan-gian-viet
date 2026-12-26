@@ -1,5 +1,6 @@
 /** Nối hai trò ván chung (Đu Quay, Rồng Hổ) với máy chủ. Máy chủ giữ giờ, nhận cược, bốc kết quả và trả thưởng. */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import { connect, OnlineError, rpc } from '../../online/backend'
 import { useWallet } from '../wallet'
 import { usePrefs } from '../../store/settings'
@@ -16,6 +17,9 @@ export interface RoundState {
   config: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number }
   jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult) | null; my_payout: number | null; xu: number
   recent: (DQResult & RHResult)[]; winners: { name: string; won: number }[]
+  feed?: { name: string; choice: string; amount: number; payout: number | null; t: number }[]
+  players?: { name: string; amount: number; payout: number | null }[]
+  top?: { name: string; won: number }[]
 }
 
 export function useRound(game: Game) {
@@ -24,6 +28,8 @@ export function useRound(game: Game) {
   const skew = useRef(0)
   const [now, setNow] = useState(Date.now())
   const busy = useRef(false)
+  /** Cược đã bấm nhưng máy chủ chưa trả lời: mã cược → số xu. */
+  const pend = useRef(new Map<string, number>())
 
   const load = useCallback(async () => {
     if (busy.current) return
@@ -32,8 +38,11 @@ export function useRound(game: Game) {
       await connect()
       const t0 = Date.now(), s = await rpc<RoundState>('round_state', { p_game: game }), t1 = Date.now()
       skew.current = s.now_ms - (t0 + t1) / 2
-      setSt(s); setErr('')
-      useWallet.getState().set(Number(s.xu))
+      setErr('')
+      if (pend.current.size) {
+        // Đang có cược chưa được máy chủ xác nhận: giữ phần cược và số xu đang hiện để khỏi nhảy số.
+        setSt((old) => (old && old.start_s === s.start_s ? { ...s, mine: old.mine, xu: old.xu } : s))
+      } else { setSt(s); useWallet.getState().set(Number(s.xu)) }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { busy.current = false }
   }, [game])
 
@@ -54,29 +63,49 @@ export function useRound(game: Game) {
     const t = setTimeout(() => void load(), 250), i = setInterval(() => void load(), 900)
     return () => { clearTimeout(t); clearInterval(i) }
   }, [has, fresh, phase, hasResult, load])
-  // Trong lúc đặt cược thì cập nhật hũ Jackpot vài giây một lần.
-  useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => void load(), 6000); return () => clearInterval(i) }, [phase, load])
+  // Trong lúc đặt cược thì 3 giây cập nhật một lần: cược của mọi người, hũ Jackpot.
+  useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => void load(), 3000); return () => clearInterval(i) }, [phase, load])
 
-  const pending = useRef(0)
   const bet = useCallback(async (choice: string, amount: number) => {
     if (!st || phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
     if (useWallet.getState().xu < amount) { sfx.error(); toast('Không đủ xu cho mức cược này.', 'error'); return }
-    sfx.tap(); pending.current++
-    // Hiện ngay trên màn hình, máy chủ xác nhận sau.
+    sfx.tap()
+    const id = crypto.randomUUID(), round = st.start_s
+    pend.current.set(id, amount)
+    // Hiện ngay trên màn hình, máy chủ xác nhận sau; không chờ, không chặn lần bấm tiếp theo.
     setSt((s) => s && { ...s, mine: { ...s.mine, [choice]: (s.mine[choice] ?? 0) + amount } })
     useWallet.getState().set(useWallet.getState().xu - amount)
     try {
-      const s = await rpc<RoundState>('place_bet', { p_game: game, p_id: crypto.randomUUID(), p_choice: choice, p_amount: amount, p_name: usePrefs.getState().name || 'Khách' })
-      pending.current--
-      if (!pending.current) { setSt(s); useWallet.getState().set(Number(s.xu)) }
+      const r = await rpc<{ xu: number; mine: Record<string, number>; start_s: number }>('place_bet', { p_game: game, p_id: id, p_choice: choice, p_amount: amount, p_name: usePrefs.getState().name || 'Khách' })
+      pend.current.delete(id)
+      if (!pend.current.size && r.start_s === round) {
+        setSt((s) => s && s.start_s === round ? { ...s, mine: r.mine ?? s.mine, xu: r.xu } : s)
+        useWallet.getState().set(Number(r.xu))
+      }
     } catch (e) {
-      pending.current--; sfx.error()
+      pend.current.delete(id); sfx.error()
       toast(e instanceof OnlineError ? e.message : 'Mất kết nối, cược này chưa được nhận.', 'error')
-      void load()
+      if (!pend.current.size) void load()
     }
   }, [st, phase, game, load])
 
-  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load }
+  // Ai đang mở trò này (kênh hiện diện của Supabase Realtime).
+  const [online, setOnline] = useState<string[]>([])
+  useEffect(() => {
+    let ch: RealtimeChannel | null = null, dead = false
+    void connect().then(async (c) => {
+      if (dead) return
+      const { data } = await c.auth.getUser()
+      ch = c.channel(`mg-${game}`, { config: { presence: { key: data.user?.id ?? crypto.randomUUID() } } })
+      ch.on('presence', { event: 'sync' }, () => {
+        const st = ch!.presenceState<{ name: string }>()
+        setOnline(Object.values(st).map((v) => v[0]?.name ?? 'Khách'))
+      }).subscribe((s) => { if (s === 'SUBSCRIBED') void ch!.track({ name: usePrefs.getState().name || 'Khách' }) })
+    }).catch(() => undefined)
+    return () => { dead = true; if (ch) void ch.unsubscribe() }
+  }, [game])
+
+  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online }
 }
 
 export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

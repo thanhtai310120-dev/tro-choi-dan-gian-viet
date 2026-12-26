@@ -168,7 +168,8 @@ const uuid = () => crypto.randomUUID()
   await q(`select public.admin_set_config('dq', true, '{100,500,1000,5000}', 15, 9, $1, 0)`, [old])
   const tx = (await q(`select public.admin_transactions('dq', 100) t`))[0].t
   ok(tx.length >= 2 && 'payout' in tx[0], 'xem được lịch sử giao dịch để xuất CSV')
-  await q(`update mg.config set bet_secs = 15, show_secs = case game when 'dq' then 9 else 10 end`)
+  await q(`delete from public.profiles where id = $1`, [ad])
+  await q(`update mg.config set bet_secs = 30, show_secs = case game when 'dq' then 9 else 10 end`)
 }
 await db.end()
 console.log(`\n${pass} đạt, ${fail} lỗi`)

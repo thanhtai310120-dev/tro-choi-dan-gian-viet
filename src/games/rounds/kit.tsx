@@ -4,7 +4,7 @@ import { BarChart3, ChevronLeft, History as HistoryIcon, Percent } from 'lucide-
 import { Modal } from '../../components/ui'
 import { WalletBadge } from '../ui/Pages'
 import { go } from '../../store/ui'
-import { history, type Game } from './api'
+import { history, type Game, type RoundState } from './api'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
 export const mulText = (m: number) => `×${String(m).replace('.', ',')}`
@@ -88,4 +88,59 @@ export function HistoryModal({ game, onClose, render }: { game: Game; onClose: (
 
 export function Offline({ err, retry }: { err: string; retry: () => void }) {
   return <div className="panel mt-6 space-y-3 p-5 text-center"><p>{err || 'Đang kết nối máy chủ…'}</p>{err && <button className="btn btn-gold" onClick={retry}>Thử lại</button>}</div>
+}
+
+/** Người đang chơi, cược của mọi người trong ván này và top hôm nay (xếp theo số xu ăn, nhiều nhất ở trên). */
+export function LivePanel({ st, online, label }: { st: RoundState; online: string[]; label: (choice: string) => string }) {
+  const [tab, setTab] = useState<'feed' | 'top'>('feed')
+  const players = st.players ?? [], top = st.top ?? []
+  // Gộp các lần bấm liền nhau của cùng một người vào cùng một ô.
+  const feed: { name: string; choice: string; amount: number; payout: number | null; n: number }[] = []
+  for (const f of st.feed ?? []) {
+    const last = feed[feed.length - 1]
+    if (last && last.name === f.name && last.choice === f.choice) { last.amount += Number(f.amount); last.payout = (last.payout ?? 0) + Number(f.payout ?? 0) || last.payout; last.n++ }
+    else feed.push({ ...f, amount: Number(f.amount), n: 1 })
+  }
+  const names = new Map<string, number>()
+  for (const p of players) names.set(p.name, (names.get(p.name) ?? 0) + Number(p.amount))
+  for (const n of online) if (!names.has(n)) names.set(n, 0)
+  const list = [...names.entries()].sort((a, b) => b[1] - a[1])
+  const col = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]
+  return (
+    <section className="rounded-[20px] bg-[linear-gradient(#7d1222,#4e0912)] p-3 shadow-[0_0_0_1.5px_#f3c96a,0_0_0_3.5px_#2a0308,0_0_0_4.5px_#b8862f]">
+      <div className="mb-2 flex items-center justify-between">
+        <b className="text-sm text-[#f7d36b]">Đang chơi · {Math.max(list.length, online.length)} người</b>
+        <span className="text-[11px] text-muted">số dưới tên: xu đặt ván này</span>
+      </div>
+      <ul className="flex gap-2.5 overflow-x-auto pb-1" aria-label="Người đang chơi">
+        {list.length ? list.map(([n, a]) => (
+          <li key={n} className="flex w-14 shrink-0 flex-col items-center gap-0.5">
+            <span className="grid size-10 place-items-center rounded-full font-black shadow-[0_0_0_2px_#b8862f]" style={{ background: col(n) }}>{n.slice(0, 1).toUpperCase()}</span>
+            <span className="w-full truncate text-center text-[11px] font-bold">{n}</span>
+            <span className="text-[10px] font-extrabold text-[#f3c96a]">{a ? fmt(a) : 'xem'}</span>
+          </li>)) : <li className="text-xs text-muted">Chưa có ai khác trong ván này.</li>}
+      </ul>
+      <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-[#2a0308] p-1" role="tablist">
+        {([['feed', 'Lịch sử đặt cược'], ['top', 'Top ăn nhiều hôm nay']] as const).map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 rounded-lg text-xs font-extrabold ${tab === k ? 'btn-gold' : 'text-muted'}`}>{t}</button>))}
+      </div>
+      {tab === 'feed' ? (
+        <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto text-[13px]">
+          {feed.length ? feed.map((f, i) => (
+            <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-[#00000033] px-2.5 py-1">
+              <span className="min-w-0 truncate"><b>{f.name}</b> đặt vào {label(f.choice)}{f.n > 1 ? <span className="text-muted"> ({f.n} lần)</span> : null}</span>
+              <span className="shrink-0 font-extrabold text-[#f3c96a]">{fmt(f.amount)}{f.payout ? <span className="text-[#7ee2a8]"> → +{fmt(f.payout)}</span> : null}</span>
+            </li>)) : <li className="py-2 text-center text-xs text-muted">Ván này chưa ai đặt cược.</li>}
+        </ul>
+      ) : (
+        <ol className="mt-2 max-h-44 space-y-1 overflow-y-auto text-[13px]">
+          {top.length ? top.map((t, i) => (
+            <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-[#00000033] px-2.5 py-1">
+              <span className="min-w-0 truncate"><b className={i < 3 ? 'text-[#f7d36b]' : ''}>{i + 1}.</b> {t.name}</span>
+              <b className="shrink-0 text-[#7ee2a8]">+{fmt(t.won)}</b>
+            </li>)) : <li className="py-2 text-center text-xs text-muted">Hôm nay chưa ai ăn.</li>}
+        </ol>
+      )}
+    </section>
+  )
 }

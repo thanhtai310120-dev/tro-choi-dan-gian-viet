@@ -8,7 +8,7 @@ import { useWallet } from '../wallet'
 import { PlayingCard } from '../ui/Card'
 import { useRound } from './api'
 import { DragonArt, TigerArt } from './art'
-import { ChipBar, fmt, HistoryModal, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
+import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
 
 export const HAND = ['Mậu thầu', 'Một đôi', 'Thú', 'Sám', 'Sảnh', 'Thùng', 'Cù lũ', 'Tứ quý', 'Thùng phá sảnh']
 const TILES = {
@@ -21,7 +21,7 @@ export const RH_NAME: Record<string, string> = { r: 'Rồng thắng', h: 'Hổ t
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
-  const { st, err, phase, into, period, result, start, bet, reload } = useRound('rh')
+  const { st, err, phase, into, period, result, start, bet, reload, online } = useRound('rh')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -48,15 +48,7 @@ export function RongHo() {
   const cards = result ? [...result.r, ...result.h, ...result.b] : []
   const card = (i: number, style?: React.CSSProperties) => <PlayingCard key={i} c={open > i ? toCard(cards[i]) : undefined} back={open <= i} className={open > i ? 'flip-in' : ''} style={style} />
   const dots = (k: string) => st.recent.slice(0, 6).map((r) => (r.keys?.includes(k) ? '#3fbf6a' : '#e0263c'))
-  const Tile = ({ k, label, color, tall }: { k: string; label: string; color?: string; tall?: boolean }) => (
-    <button disabled={!can} onClick={() => void bet(k, chip)} aria-label={`${label}, trả ${mulText(mul[k] ?? 0)}${st.mine[k] ? `, đã đặt ${fmt(st.mine[k])} xu` : ''}`}
-      className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[#3a0610] leading-tight transition ${tall ? 'h-[76px]' : 'h-[62px]'} ${hit(k) ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] shadow-[0_0_0_2.5px_#fff2b8,0_0_18px_#ffd56acc,inset_0_-3px_0_#d9bf8c]' : 'bg-[linear-gradient(#fffaf0,#f1dcb5)] shadow-[inset_0_-3px_0_#d9bf8c]'} ${shown && !hit(k) ? 'brightness-[.78]' : ''} enabled:active:translate-y-0.5`}>
-      {tall ? <b className="font-slab text-[17px] font-black" style={{ color }}>{label}</b> : <b className="text-[11.5px]">{label}</b>}
-      <span className="text-[12.5px] font-black text-[#a00d24]">{mulText(mul[k] ?? 0)}</span>
-      {tall && <span className="flex gap-0.5" aria-hidden>{dots(k).map((c, i) => <i key={i} className="size-[7px] rounded-full" style={{ background: c }} />)}</span>}
-      {!!st.mine[k] && <span className="absolute -top-2 -right-1 rounded-[9px] bg-[linear-gradient(#fff2b8,#e0a42c)] px-1.5 text-[10px] font-black text-[#5a0a12] shadow-[0_2px_0_#6e3f06]">{fmt(st.mine[k])}</span>}
-    </button>
-  )
+  const tp = (k: string) => ({ k, mul: mul[k] ?? 0, mine: st.mine[k] ?? 0, hit: hit(k), dim: !!shown && !hit(k), can, dots: dots(k), onBet: bet, chip })
   const side = (who: 'r' | 'h') => (
     <div className="flex w-[92px] flex-col items-center">
       {who === 'r' ? <DragonArt size={70} /> : <TigerArt size={70} />}
@@ -87,20 +79,17 @@ export function RongHo() {
       </section>
 
       <section className="rounded-[20px] bg-[linear-gradient(#7d1222,#4e0912)] px-2 pt-2.5 pb-2 shadow-[0_0_0_1.5px_#f3c96a,0_0_0_3.5px_#2a0308,0_0_0_4.5px_#b8862f]">
-        <div className="grid grid-cols-3 gap-1.5">{TILES.main.map(([k, l, c]) => <Tile key={k} k={k} label={l} color={c} tall />)}</div>
+        <div className="grid grid-cols-3 gap-1.5">{TILES.main.map(([k, l, c]) => <Tile key={k} {...tp(k)} label={l} color={c} tall />)}</div>
         <div className="mt-2.5 grid grid-cols-[1fr_1.3fr] gap-2">
-          <div className="flex flex-col gap-1.5"><span className="text-center text-[11px] font-extrabold text-[#f3c96a]">Hai lá trên tay</span>{TILES.hole.map(([k, l]) => <Tile key={k} k={k} label={l} />)}</div>
+          <div className="flex flex-col gap-1.5"><span className="text-center text-[11px] font-extrabold text-[#f3c96a]">Hai lá trên tay</span>{TILES.hole.map(([k, l]) => <Tile key={k} {...tp(k)} label={l} />)}</div>
           <div className="flex flex-col gap-1.5"><span className="text-center text-[11px] font-extrabold text-[#f3c96a]">Bộ bài của bên thắng</span>
-            <div className="grid grid-cols-2 gap-1.5">{TILES.win.map(([k, l]) => <Tile key={k} k={k} label={l} />)}</div>
-            <Tile k="w5" label="Tứ quý · Thùng phá sảnh" />
+            <div className="grid grid-cols-2 gap-1.5">{TILES.win.map(([k, l]) => <Tile key={k} {...tp(k)} label={l} />)}</div>
+            <Tile {...tp('w5')} label="Tứ quý · Thùng phá sảnh" />
           </div>
         </div>
       </section>
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b></> : can ? 'Chọn mức cược ở dưới rồi bấm vào ô để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
-      {st.winners.length > 0 && !shown && <div className="flex items-center justify-between gap-1">
-        <span className="text-[11px] font-extrabold leading-tight text-[#f3c96a]">Thắng<br />ván trước</span>
-        {st.winners.map((w, i) => <span key={i} className="flex min-w-0 flex-col items-center gap-0.5"><span className="grid size-9 place-items-center rounded-full bg-[#3a0610] font-black shadow-[0_0_0_2px_#b8862f]">{w.name.slice(0, 1).toUpperCase()}</span><span className="max-w-[64px] truncate rounded-lg bg-[#000a] px-1.5 text-[10.5px] font-extrabold text-[#7ee2a8]">+{fmt(w.won)}</span></span>)}
-      </div>}
+      <LivePanel st={st} online={online} label={(k) => RH_NAME[k] ?? k} />
 
       {shown ? <ResultCard left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : result!.win === 'd' ? 'Hai bên hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng`}
@@ -115,6 +104,18 @@ export function RongHo() {
       {odds && <Odds mul={mul} share={st.config.jackpot_share ?? 0} onClose={() => setOdds(false)} />}
       {hist && <HistoryModal game="rh" onClose={() => setHist(false)} render={(c, r) => `${c.split(',').map((k) => RH_NAME[k] ?? k).join(', ')}${r ? ` → ${(r as { win: string }).win === 'd' ? 'Hòa' : (r as { win: string }).win === 'r' ? 'Rồng' : 'Hổ'}` : ''}`} />}
     </main>
+  )
+}
+
+function Tile({ k, label, color, tall, mul, mine, hit, dim, can, dots, onBet, chip }: { k: string; label: string; color?: string; tall?: boolean; mul: number; mine: number; hit: boolean; dim: boolean; can: boolean; dots: string[]; onBet: (k: string, n: number) => Promise<void>; chip: number }) {
+  return (
+    <button disabled={!can} onClick={() => void onBet(k, chip)} aria-label={`${label}, trả ${mulText(mul)}${mine ? `, đã đặt ${fmt(mine)} xu` : ''}`}
+      className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[#3a0610] leading-tight transition-[box-shadow,filter] ${tall ? 'h-[76px]' : 'h-[62px]'} ${hit ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] shadow-[0_0_0_2.5px_#fff2b8,0_0_18px_#ffd56acc,inset_0_-3px_0_#d9bf8c]' : 'bg-[linear-gradient(#fffaf0,#f1dcb5)] shadow-[inset_0_-3px_0_#d9bf8c]'} ${dim ? 'brightness-[.78]' : ''} enabled:active:translate-y-0.5`}>
+      {tall ? <b className="font-slab text-[17px] font-black" style={{ color }}>{label}</b> : <b className="text-[11.5px]">{label}</b>}
+      <span className="text-[12.5px] font-black text-[#a00d24]">{mulText(mul)}</span>
+      {tall && <span className="flex gap-0.5" aria-hidden>{dots.map((c, i) => <i key={i} className="size-[7px] rounded-full" style={{ background: c }} />)}</span>}
+      {!!mine && <span className="absolute -top-2 -right-1 rounded-[9px] bg-[linear-gradient(#fff2b8,#e0a42c)] px-1.5 text-[10px] font-black text-[#5a0a12] shadow-[0_2px_0_#6e3f06]">{fmt(mine)}</span>}
+    </button>
   )
 }
 

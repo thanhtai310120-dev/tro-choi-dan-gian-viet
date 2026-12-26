@@ -5,12 +5,12 @@ import { Modal } from '../../components/ui'
 import { sfx } from '../../audio/sfx'
 import { useRound, type DQSlot } from './api'
 import { MonArt, MON_NAME } from './art'
-import { ChipBar, fmt, HistoryModal, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
+import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
 
 const W = 390, H = 404, CX = 195, CY = 195, R = 140
 
 export function DuQuay() {
-  const { st, err, phase, into, period, result, start, bet, reload } = useRound('dq')
+  const { st, err, phase, into, period, result, start, bet, reload, online } = useRound('dq')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
@@ -92,6 +92,8 @@ export function DuQuay() {
         <span className="text-[11px] font-extrabold leading-tight text-[#ffd9c2]">Kết quả<br />trước</span>
         <span className="flex min-w-0 gap-1 overflow-hidden">{recent.map((r, i) => <span key={i} title={name(r.k)} className={`grid size-7 shrink-0 place-items-center rounded-full bg-[#fff8ea] ${i === 0 && shown ? 'shadow-[0_0_0_2px_#fff2b8,0_0_10px_#ffd56a]' : 'shadow-[inset_0_0_0_1px_#b8862f]'}`}><MonArt k={r.k} size={22} /></span>)}</span>
       </div>
+
+      <LivePanel st={st} online={online} label={(k) => trays.find((t) => t.k === k)?.name ?? name(k)} />
 
       {shown && <ResultCard icon={<MonArt k={result!.k} size={50} />} left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : `Ra ${name(result!.k)}`}

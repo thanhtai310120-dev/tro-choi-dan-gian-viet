@@ -12,7 +12,7 @@ export function BaiCaoBoard({ v: raw, me, act, now, busy, humans, setMe, local }
   const xu = (n: number) => n.toLocaleString('vi-VN')
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-2 text-ink">
-      {iAmCai ? <p className="felt jade rounded-2xl px-3 py-3 text-center font-slab text-lg text-[#f7d36b]">Bạn làm cái: ăn hoặc đền cho từng nhà con</p>
+      {iAmCai ? null
         : <section className="felt jade flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-[26px] px-3 py-4 flex-col items-center justify-center gap-1.5 px-3 py-3" aria-label="Nhà cái">
           <p className="font-slab text-lg text-[#f7d36b]">{v.cai < 0 ? 'Nhà cái (máy)' : `Nhà cái: ${v.seats[v.cai].name}`} {v.dealer && <span className="font-sans text-sm font-extrabold text-[#fff4dc]">· {scoreName(v.dealer)}</span>}</p>
           <CardRow cards={v.dealer} count={betting ? 0 : 3} />

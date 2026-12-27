@@ -33,7 +33,6 @@ export function XiDachBoard({ v: raw, me, act, now, busy, humans, setMe, local }
         {betting ? <p className="muted-ink text-sm font-semibold">Đang chờ nhà con đặt cược</p> : <CardRow cards={v.dealer} count={v.dealerCount} />}
         {v.turn < 0 && !v.over && !betting && <p className="muted-ink text-sm font-semibold">Nhà cái đang rút bài…</p>}
       </section>}
-      {iAmCai && <p className="felt jade rounded-2xl px-3 py-3 text-center font-slab text-lg text-[#f7d36b]">Bạn làm cái: ăn hoặc đền cho từng nhà con</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {v.seats.map((s, i) => i === me ? null : (
           <SeatTag key={s.id} name={s.name} bot={s.bot} chips={v.chips[i]} active={!betting && v.turn === i && !v.over} delta={v.over ? v.delta[i] : null} turn={{ start: v.turnStart, due: v.due, now }}>{status(i)}</SeatTag>))}

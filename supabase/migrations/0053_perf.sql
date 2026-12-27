@@ -80,7 +80,7 @@ begin
   perform mg.wallet_lock(u);
   -- Các lượt chưa có (gửi lại cùng mã thì bỏ qua), kiểm tra mức cược và ô hợp lệ.
   create temp table if not exists _nb (id uuid, choice text, amount bigint) on commit drop;
-  delete from _nb;
+  delete from _nb where true;  -- Supabase chặn DELETE không có WHERE
   insert into _nb select (e ->> 'id')::uuid, e ->> 'choice', (e ->> 'amount')::bigint from jsonb_array_elements(p_bets) e
     where not exists (select 1 from mg.bets b where b.id = (e ->> 'id')::uuid);
   if exists (select 1 from mg.bets b join _nb n on n.id = b.id where b.user_id <> u) then raise exception 'BAD_BET'; end if;

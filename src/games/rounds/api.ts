@@ -24,6 +24,8 @@ export interface RoundState {
   road?: string[]
   /** Tổng xu và số người đã đặt mỗi cửa trong ván đang chạy. */
   pool?: Record<string, { xu: number; n: number }>
+  /** Mỗi ô đã bao nhiêu ván liên tiếp chưa ra. */
+  miss?: Record<string, number>
   /** Mốc 12 giờ đang chạy (giây epoch) và tổng xu cược của mọi người trong mốc. */
   win_s?: number; win_e?: number; win_total?: number
   bettors?: { uid: string; name: string; amount: number }[]

@@ -50,7 +50,7 @@ export function RongHo() {
   const card = (i: number, style?: React.CSSProperties) => <PlayingCard key={i} c={open > i ? toCard(cards[i]) : undefined} back={open <= i} className={open > i ? 'flip-in' : ''} style={style} />
   // Cầu của từng ô: 7 ván gần nhất, cũ bên trái, mới bên phải; trúng là dấu tích xanh, trượt là dấu chéo đỏ.
   const dots = (k: string) => st.recent.slice(0, 7).reverse().map((r) => !!r.keys?.includes(k))
-  const tp = (k: string) => ({ k, mul: mul[k] ?? 0, mine: st.mine[k] ?? 0, hit: hit(k), dim: !!shown && !hit(k), can, dots: dots(k), onBet: bet, chip })
+  const tp = (k: string) => ({ k, mul: mul[k] ?? 0, mine: st.mine[k] ?? 0, hit: hit(k), dim: !!shown && !hit(k), can, dots: dots(k), miss: st.miss?.[k] ?? 0, onBet: bet, chip })
   const side = (who: 'r' | 'h') => (
     <div className="flex w-[92px] flex-col items-center">
       {who === 'r' ? <DragonArt size={70} /> : <TigerArt size={70} />}
@@ -109,13 +109,14 @@ export function RongHo() {
   )
 }
 
-function Tile({ k, label, color, tall, mul, mine, hit, dim, can, dots, onBet, chip }: { k: string; label: string; color?: string; tall?: boolean; mul: number; mine: number; hit: boolean; dim: boolean; can: boolean; dots: boolean[]; onBet: (k: string, n: number) => Promise<void>; chip: number }) {
+function Tile({ k, label, color, tall, mul, mine, hit, dim, can, dots, miss, onBet, chip }: { k: string; label: string; color?: string; tall?: boolean; mul: number; mine: number; hit: boolean; dim: boolean; can: boolean; dots: boolean[]; miss: number; onBet: (k: string, n: number) => Promise<void>; chip: number }) {
   return (
     <button disabled={!can} onClick={() => void onBet(k, chip)} aria-label={`${label}, trả ${mulText(mul)}${mine ? `, đã đặt ${fmt(mine)} xu` : ''}`}
       className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[#3a0610] leading-tight transition-[box-shadow,filter] ${tall ? 'h-[84px]' : 'h-[74px]'} ${hit ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] shadow-[0_0_0_2.5px_#fff2b8,0_0_18px_#ffd56acc,inset_0_-3px_0_#d9bf8c]' : 'bg-[linear-gradient(#fffaf0,#f1dcb5)] shadow-[inset_0_-3px_0_#d9bf8c]'} ${dim ? 'brightness-[.78]' : ''} enabled:active:translate-y-0.5`}>
       {tall ? <b className="font-slab text-[17px] font-black" style={{ color }}>{label}</b> : <b className="text-[11.5px]">{label}</b>}
       <span className="text-[12.5px] font-black text-[#a00d24]">{mulText(mul)}</span>
-      {dots.length > 0 && <span className="flex gap-px" aria-label={`7 ván gần nhất: trúng ${dots.filter(Boolean).length}`}>{dots.map((hit, i) => (
+      {miss >= 50 ? <span className="whitespace-nowrap rounded-full bg-[linear-gradient(#e0263c,#a00d24)] px-1.5 py-px text-[10px] font-black leading-[15px] tracking-tight tabular-nums text-white shadow-[0_0_0_1.5px_#f3c96a]" aria-label={`${miss} ván liên tiếp chưa ra`} title={`${miss} ván liên tiếp chưa ra`}>{miss} ván chưa ra</span>
+      : dots.length > 0 && <span className="flex gap-px" aria-label={`7 ván gần nhất: trúng ${dots.filter(Boolean).length}`}>{dots.map((hit, i) => (
         <i key={i} aria-hidden className={`grid size-[11px] place-items-center rounded-full text-[7px] font-black not-italic leading-none text-white ${hit ? 'bg-[#2fae5e]' : 'bg-[#e0263c]'} ${i === dots.length - 1 ? 'ring-[1.5px] ring-[#f3c96a]' : ''}`}>{hit ? '✓' : '✕'}</i>))}</span>}
       {!!mine && <span className="absolute -top-2 -right-1 rounded-[9px] bg-[linear-gradient(#fff2b8,#e0a42c)] px-1.5 text-[10px] font-black text-[#5a0a12] shadow-[0_2px_0_#6e3f06]">{fmt(mine)}</span>}
     </button>

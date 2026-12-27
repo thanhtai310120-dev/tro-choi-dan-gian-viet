@@ -182,3 +182,12 @@ input, select { font-size: 16px; }
 .plate { border-radius: 999px; background: radial-gradient(closest-side, #ffffff 0 62%, #eef3ff 63% 72%, #2c5aa0 73% 76%, #f7f9ff 77% 88%, #2c5aa0 89% 92%, #dfe7f7 93%); box-shadow: 0 8px 16px #0009; }
 .font-slab, .title-gold { font-variant-numeric: lining-nums; }
 .font-slab { font-weight: 800; }
+
+/* Tài Xỉu: lắc bát và mở bát. */
+.tx-shake { animation: tx-shake .16s ease-in-out infinite alternate; }
+@keyframes tx-shake { from { translate: -5px 1px; rotate: -4deg } to { translate: 5px -1px; rotate: 4deg } }
+.tx-lift { animation: tx-lift .7s cubic-bezier(.3,.7,.3,1) forwards; }
+@keyframes tx-lift { to { translate: 72px -46px; rotate: 24deg; opacity: .0 } }
+.tx-roll { animation: tx-roll .45s ease-out; }
+@keyframes tx-roll { from { rotate: -200deg; scale: .6; opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .tx-shake, .tx-lift, .tx-roll { animation: none } .tx-lift { opacity: 0 } }

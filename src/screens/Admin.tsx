@@ -8,9 +8,10 @@ import { go, toast } from '../store/ui'
 import { fmt } from '../games/rounds/kit'
 import { MonArt } from '../games/rounds/art'
 import { RH_NAME } from '../games/rounds/RongHo'
+import { TX_NAME } from '../games/rounds/TaiXiu'
 import type { DQSlot, DQTray } from '../games/rounds/api'
 
-type Game = 'dq' | 'rh'
+type Game = 'dq' | 'rh' | 'tx'
 interface Config { game: Game; enabled: boolean; bets: number[]; bet_secs: number; show_secs: number; jackpot: number; payload: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number } }
 interface Overview { config: Config; rounds: number; bets: number; wagered: number; paid: number; players: number; today_bets: number; today_wagered: number; freq: Record<string, number> }
 interface GiftRow { id: string; from_user: string; from_name: string; to_user: string; to_name: string; amount: number; t: number }
@@ -67,7 +68,7 @@ function Panel() {
     <Page title="Quản trị" wide>
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-60 flex-1"><Segmented label="Trò chơi" value={game} onChange={setGame} options={[{ v: 'dq', t: 'Đu Quay' }, { v: 'rh', t: 'Rồng Hổ' }]} /></div>
+          <div className="min-w-60 flex-1"><Segmented label="Trò chơi" value={game} onChange={setGame} options={[{ v: 'dq', t: 'Đu Quay' }, { v: 'rh', t: 'Rồng Hổ' }, { v: 'tx', t: 'Tài Xỉu' }]} /></div>
           <button className="btn btn-soft btn-sm" onClick={() => void load()}><RefreshCw size={16} /> Tải lại</button>
           <button className="btn btn-soft btn-sm" disabled={busy} onClick={() => void csv()}><Download size={16} /> Xuất CSV</button>
         </div>
@@ -112,10 +113,10 @@ function Panel() {
                 <label key={t.k} className="text-sm font-extrabold">{t.name}: hệ số trả<input type="number" step="0.01" className="field mt-1" value={t.mul} onChange={(e) => setPay((p) => { p.trays![i].mul = Number(e.target.value); return p })} /></label>))}</div>
             </> : <>
               <h3 className="font-extrabold text-[#f7d36b]">Hệ số trả từng ô</h3>
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{Object.keys(RH_NAME).map((k) => (
-                <label key={k} className="text-sm font-extrabold">{RH_NAME[k]} <span className="text-xs font-normal text-muted">(ra {rounds ? `${((ov.freq[k] ?? 0) / rounds * 100).toFixed(1)}%` : '—'})</span>
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{Object.keys(game === 'tx' ? TX_NAME : RH_NAME).map((k) => (
+                <label key={k} className="text-sm font-extrabold">{(game === 'tx' ? TX_NAME : RH_NAME)[k]} <span className="text-xs font-normal text-muted">(ra {rounds ? `${((ov.freq[k] ?? 0) / rounds * 100).toFixed(1)}%` : '—'})</span>
                   <input type="number" step="0.01" className="field mt-1" value={cfg.payload.mul?.[k] ?? 0} onChange={(e) => setPay((p) => ({ ...p, mul: { ...p.mul, [k]: Number(e.target.value) } }))} /></label>))}</div>
-              <p className="text-xs text-muted">Xác suất do bộ bài quyết định nên chỉ chỉnh được hệ số trả.</p>
+              <p className="text-xs text-muted">{game === 'tx' ? 'Xác suất do 3 hột quyết định nên chỉ chỉnh được hệ số trả.' : 'Xác suất do bộ bài quyết định nên chỉ chỉnh được hệ số trả.'}</p>
             </>}
           </section>
 
@@ -125,7 +126,7 @@ function Panel() {
               <thead><tr className="text-left text-xs text-[#f3c96a]"><th>Mã lượt</th><th>Giờ</th><th>Người chơi</th><th>Ô</th><th className="text-right">Cược</th><th className="text-right">Nhận</th></tr></thead>
               <tbody>{tx.map((t) => (
                 <tr key={t.id} className="border-t border-[#b8862f33]"><td className="py-1 font-mono text-xs text-muted">{t.id.slice(0, 8)}</td><td className="text-xs">{new Date(t.created_at).toLocaleString('vi-VN')}</td>
-                  <td>{t.name}{t.username ? '' : <span className="text-xs text-muted"> (khách)</span>}</td><td>{game === 'rh' ? RH_NAME[t.choice] ?? t.choice : slots.find((s) => s.k === t.choice)?.name ?? cfg.payload.trays?.find((x) => x.k === t.choice)?.name ?? t.choice}</td>
+                  <td>{t.name}{t.username ? '' : <span className="text-xs text-muted"> (khách)</span>}</td><td>{game === 'rh' ? RH_NAME[t.choice] ?? t.choice : game === 'tx' ? TX_NAME[t.choice] ?? t.choice : slots.find((s) => s.k === t.choice)?.name ?? cfg.payload.trays?.find((x) => x.k === t.choice)?.name ?? t.choice}</td>
                   <td className="text-right">{fmt(t.amount)}</td><td className={`text-right font-bold ${t.payout ? 'text-[#7ee2a8]' : 'text-muted'}`}>{t.payout === null ? 'chờ' : t.payout ? `+${fmt(t.payout)}` : '0'}</td></tr>))}</tbody>
             </table>{!tx.length && <p className="py-4 text-center text-sm text-muted">Chưa có giao dịch.</p>}</div>
           </section>

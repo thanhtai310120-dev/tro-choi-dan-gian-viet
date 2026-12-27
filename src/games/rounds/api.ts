@@ -7,20 +7,23 @@ import { usePrefs } from '../../store/settings'
 import { toast } from '../../store/ui'
 import { sfx } from '../../audio/sfx'
 
-export type Game = 'dq' | 'rh'
+export type Game = 'dq' | 'rh' | 'tx'
 export interface DQSlot { k: string; name: string; mul: number; p: number }
 export interface DQTray { k: string; name: string; mul: number; keys: string[] }
 export interface DQResult { k: string; mul: number; jackpot_paid?: number }
-export interface RHResult { r: number[]; h: number[]; b: number[]; rc: number; hc: number; win: 'r' | 'h' | 'd'; keys: string[]; jackpot_paid?: number }
+export interface RHResult { r: number[]; h: number[]; b: number[]; rc: number; hc: number; win: 'r' | 'h' | 'd' | 't' | 'x' | 'b'; keys: string[]; jackpot_paid?: number }
+export interface TXResult { d: number[]; sum: number }
 export interface RoundState {
   now_ms: number; start_s: number; bet_secs: number; show_secs: number; enabled: boolean; bets: number[]
   config: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number }
-  jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult) | null; my_payout: number | null; xu: number
-  recent: (DQResult & RHResult)[]; winners: { name: string; won: number }[]
+  jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult & Partial<TXResult>) | null; my_payout: number | null; xu: number
+  recent: (DQResult & RHResult & Partial<TXResult>)[]; winners: { name: string; won: number }[]
   feed?: { name: string; choice: string; amount: number; payout: number | null; t: number }[]
   players?: { name: string; amount: number; payout: number | null }[]
   top?: { name: string; won: number }[]
   road?: string[]
+  /** Tổng xu và số người đã đặt mỗi cửa trong ván đang chạy. */
+  pool?: Record<string, { xu: number; n: number }>
   /** Mốc 12 giờ đang chạy (giây epoch) và tổng xu cược của mọi người trong mốc. */
   win_s?: number; win_e?: number; win_total?: number
   bettors?: { uid: string; name: string; amount: number }[]
@@ -128,4 +131,4 @@ export function useRound(game: Game) {
   return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online }
 }
 
-export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })
+export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult & Partial<TXResult>) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

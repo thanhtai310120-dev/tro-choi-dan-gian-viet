@@ -188,7 +188,7 @@ const uuid = () => crypto.randomUUID()
   ok(/NOT_ADMIN/.test(notAdmin.err ?? ''), 'người thường không vào được trang quản trị')
   const ad = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, 'tài', 'Tài')`, [ad]); await asUser(db, ad)
   const ov = (await q(`select public.admin_overview('dq') o`))[0].o
-  ok(ov.bets >= 2 && ov.config.game === 'dq', 'quản trị viên Tài xem được thống kê')
+  ok(ov.bets >= 2 && ov.config.game === 'dq', 'quản trị viên Tài xem được thống kê'); if (!(ov.bets >= 2)) console.log(JSON.stringify(ov).slice(0, 300))
   const badCfg = await call(db, `select public.admin_set_config('dq', true, '{100}', 15, 9, $1, 0)`, [{ ...old, slots: old.slots.map((x, i) => ({ ...x, p: i === 0 ? x.p + 1 : x.p })) }])
   ok(/PROB_NOT_100/.test(badCfg.err ?? ''), 'tổng xác suất khác 100% thì không lưu được')
   const goodCfg = await call(db, `select public.admin_set_config('dq', false, '{100,500}', 15, 9, $1, 0)`, [old])
@@ -240,6 +240,33 @@ console.log('Tặng xu')
   const before = Number((await q(`select xu from public.wallets where user_id=$1`, [b]))[0].xu)
   const rc = (await q(`select public.gift_xu($1, $2, 2000) r`, [uuid(), bCode]))[0].r
   ok(rc.xu === 3000 && Number((await q(`select xu from public.wallets where user_id=$1`, [b]))[0].xu) === before + 2000, 'tặng bằng mã số')
+}
+
+// ---------- Tài Xỉu ----------
+console.log('Tài Xỉu')
+{
+  const u = await mkUser(); await asUser(db, u); await q(`select public.wallet_get()`)
+  await q(`update public.wallets set xu = 1000000 where user_id = $1`, [u])
+  let seen = { t: 0, x: 0, b: 0 }, okPay = true, okDice = true
+  for (let i = 0; i < 60; i++) {
+    const st = 7000000000 + i * 40
+    for (const c of ['t', 'x']) {
+      await q(`select mg.credit($1, -1000, 'bet', 'bet:' || $2)`, [u, `tx${i}${c}`])
+      await q(`insert into mg.bets (id, user_id, game, start_s, choice, amount, name) values ($1, $2, 'tx', $3, $4, 1000, 'T')`, [uuid(), u, st, c])
+    }
+    const r = (await q(`select mg.resolve('tx', $1) r`, [st]))[0].r
+    seen[r.win]++
+    const [a, b, c] = r.d, sum = a + b + c
+    if (sum !== r.sum || [a, b, c].some((v) => v < 1 || v > 6)) okDice = false
+    const want = a === b && b === c ? 'b' : sum >= 11 ? 't' : 'x'
+    const pays = (await q(`select choice, payout from mg.bets where start_s = $1`, [st])).reduce((m, x) => ({ ...m, [x.choice]: Number(x.payout) }), {})
+    if (r.win !== want || pays.t !== (want === 't' ? 2000 : 0) || pays.x !== (want === 'x' ? 2000 : 0)) okPay = false
+  }
+  ok(okDice, 'ba hột từ 1 đến 6, tổng đúng')
+  ok(okPay, `Tài 11–17, Xỉu 4–10 trả gấp 2, bão thì cả hai thua (${seen.t} Tài, ${seen.x} Xỉu, ${seen.b} bão)`)
+  await q(`delete from mg.bets where game = 'tx' and start_s >= 7000000000`); await q(`delete from mg.rounds where game = 'tx' and start_s >= 7000000000`)
+  const rs = (await q(`select public.round_state('tx') s`))[0].s
+  ok(rs.bet_secs === 30 && rs.config.mul.t === 2 && rs.pool !== undefined, 'trạng thái ván Tài Xỉu có tỉ lệ và tổng đặt mỗi cửa')
 }
 
 await db.end()

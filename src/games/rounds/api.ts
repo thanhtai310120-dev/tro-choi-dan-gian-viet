@@ -14,7 +14,7 @@ export interface DQResult { k: string; mul: number; jackpot_paid?: number }
 export interface RHResult { r: number[]; h: number[]; b: number[]; rc: number; hc: number; win: 'r' | 'h' | 'd' | 't' | 'x' | 'b'; keys: string[]; jackpot_paid?: number }
 export interface TXResult { d: number[]; sum: number }
 export interface RoundState {
-  now_ms: number; start_s: number; bet_secs: number; show_secs: number; enabled: boolean; bets: number[]
+  now_ms: number; now_end_ms?: number; start_s: number; bet_secs: number; show_secs: number; enabled: boolean; bets: number[]
   config: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number }
   jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult & Partial<TXResult>) | null; my_payout: number | null; xu: number
   recent: (DQResult & RHResult & Partial<TXResult>)[]; winners: { name: string; won: number }[]
@@ -37,6 +37,7 @@ export function useRound(game: Game) {
   const [st, setSt] = useState<RoundState | null>(null)
   const [err, setErr] = useState('')
   const skew = useRef(0)
+  const samples = useRef<{ k: number; net: number }[]>([])
   const [now, setNow] = useState(Date.now())
   const busy = useRef(false)
   /** Cược đã bấm nhưng máy chủ chưa trả lời: mã cược → số xu. */
@@ -48,7 +49,12 @@ export function useRound(game: Game) {
     try {
       await connect()
       const t0 = Date.now(), s = await rpc<RoundState>('round_state', { p_game: game }), t1 = Date.now()
-      skew.current = s.now_ms - (t0 + t1) / 2
+      // Lệch giờ kiểu NTP: trừ thời gian máy chủ xử lý; giữ mẫu có đường truyền nhanh nhất trong 12 lần gần đây
+      // để đồng hồ ván không nhảy khi mạng chậm (tránh báo hết giờ sớm, màn hình nhảy qua lại).
+      const se = s.now_end_ms ?? s.now_ms, net = Math.max(0, (t1 - t0) - (se - s.now_ms))
+      samples.current = [...samples.current.slice(-11), { k: ((s.now_ms - t0) + (se - t1)) / 2, net }]
+      const best = samples.current.reduce((a, b) => (b.net < a.net ? b : a))
+      skew.current = best.k
       setErr('')
       if (pend.current.size) {
         // Đang có cược chưa được máy chủ xác nhận: giữ phần cược và số xu đang hiện để khỏi nhảy số.

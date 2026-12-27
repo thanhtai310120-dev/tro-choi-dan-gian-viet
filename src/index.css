@@ -205,7 +205,7 @@ input, select { font-size: 16px; }
 @keyframes burst-drop { 0% { translate: 0 -120vh } 55% { translate: 0 0 } 70% { translate: 0 -14%; scale: 1.05 .92 } 85% { translate: 0 0; scale: .96 1.04 } 100% { translate: 0 0 } }
 .burst-wobble { animation: burst-pop .5s cubic-bezier(.2,1.6,.4,1) both, burst-wob .14s .5s ease-in-out 5 alternate; }
 @keyframes burst-wob { from { rotate: -7deg } to { rotate: 7deg } }
-.burst-shake { animation: burst-shake .5s ease-in-out 3; }
+.burst-shake { }
 @keyframes burst-shake { 25% { translate: -4px 2px } 50% { translate: 4px -2px } 75% { translate: -3px -1px } }
 @media (prefers-reduced-motion: reduce) { .burst-drop, .burst-wobble, .burst-shake { animation: none } }
 

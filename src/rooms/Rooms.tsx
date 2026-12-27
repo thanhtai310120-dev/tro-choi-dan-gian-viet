@@ -199,6 +199,7 @@ const vipPerks = (n: number) => {
 /** Bảng VIP 1–20: giá, quyền lợi, mua (trả đủ giá cấp mua, chỉ mua cấp cao hơn cấp đang có). */
 function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean; onClose: () => void; onBought: (v: number) => void }) {
   const xu = useWallet((w) => w.xu), [ask, setAsk] = useState<number | null>(null), [busy, setBusy] = useState(false)
+  const cost = (n: number) => vipPrice(n) - (cur ? vipPrice(cur) : 0)
   const buy = async (n: number) => {
     setBusy(true)
     try { const r = await rpc<{ xu: number; vip: number }>('vip_buy', { p_level: n }); useWallet.getState().set(Number(r.xu)); onBought(r.vip); toast(`Chúc mừng! Bạn đã lên VIP ${r.vip} · ${VIP_NAME[r.vip]}.`, 'good'); setAsk(null) }
@@ -206,22 +207,22 @@ function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean
   }
   return (
     <Modal title="VIP" onClose={onClose}>
-      <p className="mt-2 text-sm text-muted">{self ? `Bạn đang ${cur ? `VIP ${cur} · ${VIP_NAME[cur]}` : 'chưa có VIP'}. Mua cấp nào trả đủ giá cấp đó, VIP giữ mãi và có mọi quyền lợi các cấp dưới.` : 'Bảng quyền lợi VIP.'}</p>
+      <p className="mt-2 text-sm text-muted">{self ? `Bạn đang ${cur ? `VIP ${cur} · ${VIP_NAME[cur]}` : 'chưa có VIP'}. Lên cấp cao hơn chỉ cần bù phần chênh lệch giá. VIP giữ mãi và có mọi quyền lợi các cấp dưới.` : 'Bảng quyền lợi VIP.'}</p>
       <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5">{Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
         <li key={n} className={`flex items-center gap-2.5 rounded-2xl p-2 ${n <= cur ? 'bg-[#f3c96a22] shadow-[inset_0_0_0_1px_#f3c96a]' : 'bg-[#0003]'}`}>
           {n >= 4 ? <VipArt k={`vip${n}`} size={46} /> : <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[linear-gradient(#fff2b8,#e0a42c)] text-2xl">{['', '🏯', '🔷', '👑'][n]}</span>}
           <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><VipTag n={n} /><b className="truncate text-sm">{VIP_NAME[n]}</b></span>
             <span className="block text-[11.5px] text-[#ffe9c2]">{vipPerks(n).join(' · ')}</span>
-            <span className="text-xs font-black text-[#f3c96a]">{priceLabel(vipPrice(n))} xu</span></span>
+            <span className="text-xs font-black text-[#f3c96a]">{priceLabel(vipPrice(n))} xu{self && cur > 0 && n > cur ? <span className="text-[#7ee2a8]"> · bù thêm {priceLabel(cost(n))}</span> : ''}</span></span>
           {self && (n <= cur ? <span className="text-xs font-bold text-[#7ee2a8]">Đã có</span>
             : <button className="btn btn-gold btn-sm shrink-0 !px-3" disabled={busy} onClick={() => setAsk(n)}>Mua</button>)}
         </li>))}</ul>
       {ask && <div className="fixed inset-0 z-[90] grid place-items-center bg-[#000a] p-4" role="dialog" aria-label="Xác nhận mua VIP">
         <div className="panel w-full max-w-sm p-4 text-center">
           <p className="font-slab text-xl font-black text-[#fff2b8]">Mua VIP {ask} · {VIP_NAME[ask]}?</p>
-          <p className="mt-2 text-sm">Trừ <b className="text-[#f3c96a]">{vipPrice(ask).toLocaleString('vi-VN')} xu</b> (ví có {xu.toLocaleString('vi-VN')}). Không hoàn lại.</p>
+          <p className="mt-2 text-sm">{cur ? `Bù thêm từ VIP ${cur}: trừ ` : 'Trừ '}<b className="text-[#f3c96a]">{cost(ask).toLocaleString('vi-VN')} xu</b> (ví có {xu.toLocaleString('vi-VN')}). Không hoàn lại.</p>
           <div className="mt-4 flex gap-2"><button className="btn btn-soft flex-1" onClick={() => setAsk(null)}>Huỷ</button>
-            <button className="btn btn-gold flex-1" disabled={busy || xu < vipPrice(ask)} onClick={() => void buy(ask)}>{xu < vipPrice(ask) ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua ngay'}</button></div>
+            <button className="btn btn-gold flex-1" disabled={busy || xu < cost(ask)} onClick={() => void buy(ask)}>{xu < cost(ask) ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua ngay'}</button></div>
         </div></div>}
     </Modal>
   )

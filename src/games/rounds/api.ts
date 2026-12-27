@@ -8,7 +8,7 @@ import { toast } from '../../store/ui'
 import { sfx } from '../../audio/sfx'
 
 export type Game = 'dq' | 'rh' | 'tx'
-export interface DQSlot { k: string; name: string; mul: number; p: number }
+export interface DQSlot { k: string; name: string; mul: number; p: number; tray?: boolean }
 export interface DQTray { k: string; name: string; mul: number; keys: string[] }
 export interface DQResult { k: string; mul: number; jackpot_paid?: number }
 export interface RHResult { r: number[]; h: number[]; b: number[]; rc: number; hc: number; win: 'r' | 'h' | 'd' | 't' | 'x' | 'b'; keys: string[]; jackpot_paid?: number }

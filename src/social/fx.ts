@@ -40,7 +40,7 @@ function drawP(p){ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.6));
  case'arc':ctx.globalAlpha=Math.min(1,p.life);['#ff4d6d','#ff9a3c','#ffd56a','#7ee2a8','#6fb6ff','#d78bff'].forEach((c,i)=>{ctx.strokeStyle=c;ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,W*.45-i*9,Math.PI,0);ctx.stroke()});break;
  }ctx.restore()}
 function loop(){if(!alive)return;ctx.clearRect(0,0,W,H);parts=parts.filter(p=>p.life>0&&p.y<H+80);for(const p of parts){p.vx*=p.dr;p.vy=p.vy*p.dr+p.g;p.x+=p.vx+(p.sw?Math.sin(p.life*30+p.s)*p.sw:0);p.y+=p.vy;p.rot+=p.vr;p.life-=p.dec;drawP(p)}
- if(shakeT>0){shakeT--;stage.style.transform=`translate(${R(-5,5)}px,${R(-5,5)}px)`}else stage.style.transform='';raf=requestAnimationFrame(loop)}
+ if(shakeT>0)shakeT--;raf=requestAnimationFrame(loop)}
 function heroAt(x,y,sc=1,rot=0){hero.style.transform=`translate(${x-60}px,${y-60}px) scale(${sc}) rotate(${rot}deg)`}
 function animate(dur,f,done){const t0=performance.now();const st=n=>{if(!alive)return;const q=Math.min(1,(n-t0)/dur);f(q);if(q<1)requestAnimationFrame(st);else done&&done()};requestAnimationFrame(st)}
 const ease=q=>1-Math.pow(1-q,3);

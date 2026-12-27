@@ -4,6 +4,9 @@ import { Drum } from '../../components/art'
 import { Modal } from '../../components/ui'
 import { sfx } from '../../audio/sfx'
 import { useRound, type DQSlot } from './api'
+import { usePrefs } from '../../store/settings'
+import { useWallet } from '../wallet'
+import { full } from '../../lib/num'
 import { MonArt, MON_NAME } from './art'
 import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
 
@@ -14,6 +17,7 @@ export function DuQuay() {
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
+  const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
 
   // Đèn chạy quanh vòng rồi dừng ở ô máy chủ đã bốc.
@@ -22,7 +26,7 @@ export function DuQuay() {
   useEffect(() => {
     if (!st || !result || animFor.current === start || !slots.length) return
     animFor.current = start
-    const target = result.k === 'ph' ? -1 : slots.findIndex((s) => s.k === result.k)
+    const tray = trays.find((t) => t.k === result.k), target = result.k === 'ph' || tray ? -1 : slots.findIndex((s) => s.k === result.k)
     const late = into - st.bet_secs > 3
     if (late) { setLit(target); setDone(start); return }
     const n = slots.length, steps = n * 3 + (target < 0 ? 0 : target), timers: number[] = []
@@ -40,6 +44,7 @@ export function DuQuay() {
 
   if (!st) return <main className="mx-auto max-w-md px-4 pt-4"><RoundHeader title="Đu Quay" onOdds={() => undefined} onHistory={() => undefined} /><Offline err={err} retry={reload} /></main>
   const shown = done === start && result
+  const hitTray = shown ? trays.find((t) => t.k === result!.k) : undefined
   const stake = Object.values(st.mine).reduce((a, b) => a + b, 0)
   const name = (k: string) => slots.find((s) => s.k === k)?.name ?? MON_NAME[k as 'bc'] ?? k
   const betIn = Object.entries(st.mine).map(([k, v]) => `${fmt(v)} vào ${trays.find((t) => t.k === k)?.name ?? name(k)}`).join(', ')
@@ -65,7 +70,8 @@ export function DuQuay() {
           {Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * Math.PI * 2, on = lit === -1 ? i % 2 === Math.floor(Date.now() / 300) % 2 : (i + (lit ?? 0)) % 2 === 0
             return <circle key={i} cx={CX + Math.cos(a) * 146} cy={CY + Math.sin(a) * 146} r="3" fill={on ? '#fff2b8' : '#ff6b5a'} style={{ filter: `drop-shadow(0 0 3px ${on ? '#fff2b8' : '#ff6b5a'})` }} /> })}
         </svg>
-        {slots.map((s, i) => <Cabin key={s.k} s={s} i={i} n={slots.length} bet={st.mine[s.k] ?? 0} lit={lit === i || lit === -1} dim={!!shown && lit !== i && lit !== -1} disabled={!can} onBet={() => void bet(s.k, chip)} />)}
+        {slots.map((s, i) => { const on = hitTray ? hitTray.keys.includes(s.k) : lit === i || (lit === -1 && !(shown && result!.k === 'ph')) || (lit === -1 && !shown)
+          return <Cabin key={s.k} s={s} i={i} n={slots.length} bet={st.mine[s.k] ?? 0} lit={on} dim={!!shown && !on} disabled={!can} onBet={() => void bet(s.k, chip)} /> })}
         <div className="absolute grid place-items-center rounded-full text-center" style={{ left: `${(CX - 54) / W * 100}%`, top: `${(CY - 54) / H * 100}%`, width: `${108 / W * 100}%`, aspectRatio: '1',
           background: 'radial-gradient(circle at 40% 30%, #c11d33, #6e0a17)', boxShadow: '0 0 0 3px #f3c96a, 0 0 0 7px #2a0308, 0 0 0 8.5px #b8862f, 0 10px 20px #000a' }}>
           <span className="leading-none">
@@ -78,15 +84,12 @@ export function DuQuay() {
 
       <div className="grid grid-cols-2 gap-2">
         {trays.map((t) => (
-          <button key={t.k} disabled={!can} onClick={() => void bet(t.k, chip)}
-            className={`relative flex h-[50px] items-center gap-2 rounded-2xl border-[1.5px] border-[#f3c96a] bg-[#2a0308e6] px-2.5 text-left text-[#fff2b8] disabled:opacity-70 ${shown && t.keys.includes(result!.k) ? 'glow' : ''}`}>
-            <span className="flex">{t.keys.map((k) => <span key={k} className="-mr-[7px] grid size-[22px] place-items-center rounded-full bg-[#fff8ea] shadow-[0_0_0_1.5px_#b8862f]"><MonArt k={k} size={17} /></span>)}</span>
-            <span className="ml-1.5 leading-tight"><b className="block text-[13px]">{t.name}</b><span className="text-[11px] font-extrabold text-[#f3c96a]">trả {mulText(t.mul)}</span></span>
-            {!!st.mine[t.k] && <BetTag n={st.mine[t.k]} />}
-          </button>))}
+          <div key={t.k} className={`relative flex h-[54px] items-center gap-2 rounded-2xl border-[1.5px] border-[#f3c96a] bg-[#2a0308e6] px-2.5 text-[#fff2b8] ${hitTray?.k === t.k ? 'glow' : ''}`}>
+            <MonArt k={t.k} size={32} />
+            <span className="leading-tight"><b className="block text-[13px]">Nổ {t.name}</b><span className="text-[10.5px] font-bold text-[#f3c96a]">ăn hết {t.keys.length} món {t.k === 'man' ? 'mặn' : 'ngọt'}</span></span>
+          </div>))}
       </div>
-      <ChipBar bets={st.bets} chip={chip} setChip={setChip} />
-      <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b> · {betIn}</> : can ? 'Chọn mức cược rồi bấm vào cabin hoặc mâm để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
+      <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b> · {betIn}</> : can ? 'Chọn mức cược ở dưới rồi bấm vào món để đặt. Nổ mâm thì mọi món trong mâm đều trúng.' : 'Đợi ván sau để đặt cược.'}</p>
 
       <div className="flex items-center gap-1.5 rounded-2xl bg-[linear-gradient(#7d1222,#4e0912)] px-2.5 py-2 shadow-[0_0_0_1px_#b8862f]">
         <span className="text-[11px] font-extrabold leading-tight text-[#ffd9c2]">Kết quả<br />trước</span>
@@ -97,8 +100,14 @@ export function DuQuay() {
 
       {shown && <ResultCard icon={<MonArt k={result!.k} size={50} />} left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : `Ra ${name(result!.k)}`}
-        line={result!.k === 'ph' ? 'Pháo hoa: không món nào trúng' : `${name(result!.k)} ${mulText(result!.mul)}${stake ? ` · bạn đặt ${fmt(stake)} xu` : ''}`}
+        line={result!.k === 'ph' ? 'Pháo hoa: không món nào trúng' : hitTray ? `Nổ ${hitTray.name}: ${hitTray.keys.map((k) => name(k)).join(', ')} đều trúng${stake ? ` · bạn đặt ${fmt(stake)} xu` : ''}` : `${name(result!.k)} ${mulText(result!.mul)}${stake ? ` · bạn đặt ${fmt(stake)} xu` : ''}`}
         sub="Kết quả do máy chủ bốc sau khi hết giờ đặt cược" />}
+      {!shown && <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(#2a0308f2,#150103)] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-1px_0_#b8862f]">
+        <div className="mx-auto flex max-w-md items-center gap-2">
+          <span className="flex min-w-0 flex-1 items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#c8102e] font-black shadow-[0_0_0_2px_#f3c96a]">{me.slice(0, 1).toUpperCase()}</span><span className="min-w-0 text-xs leading-tight"><b className="block truncate">{me}</b><span className="font-extrabold tabular-nums text-[#f7d36b]">{full(xu)} xu</span></span></span>
+          <div className="w-[62%]"><ChipBar compact bets={st.bets} chip={chip} setChip={setChip} /></div>
+        </div>
+      </div>}
       {odds && <Odds slots={st.config.slots ?? []} trays={trays} onClose={() => setOdds(false)} />}
       {hist && <HistoryModal game="dq" onClose={() => setHist(false)} render={(c, r) => `${c.split(',').map((k) => trays.find((t) => t.k === k)?.name ?? name(k)).join(', ')}${r ? ` → ${name((r as { k: string }).k)}` : ''}`} />}
     </main>
@@ -125,18 +134,16 @@ function Cabin({ s, i, n, bet, lit, dim, disabled, onBet }: { s: DQSlot; i: numb
 }
 
 function Odds({ slots, trays, onClose }: { slots: DQSlot[]; trays: { k: string; name: string; mul: number; keys: string[] }[]; onClose: () => void }) {
-  const p = (k: string) => slots.find((s) => s.k === k)?.p ?? 0
+
   return (
     <Modal title="Bảng xác suất Đu Quay" onClose={onClose}>
-      <p className="mb-3 text-sm text-muted">Mỗi ván máy chủ bốc 1 ô theo bảng dưới, sau khi hết giờ đặt cược. Tỉ lệ cố định, không đổi theo chuỗi thắng hay thua. Trả = số xu nhận lại cho mỗi xu đặt (đã gồm tiền cược).</p>
+      <p className="mb-3 text-sm text-muted">Mỗi ván máy chủ bốc 1 ô theo bảng dưới, sau khi hết giờ đặt cược. Tỉ lệ cố định, không đổi theo chuỗi thắng hay thua. Trả = số xu nhận lại cho mỗi xu đặt (đã gồm tiền cược). Ra ô Mâm ngọt hoặc Mâm mặn thì mọi món trong mâm đó đều trúng, mỗi món trả theo hệ số của món đó. {trays.map((t) => `${t.name}: ${t.keys.map((k) => slots.find((s) => s.k === k)?.name ?? k).join(', ')}.`).join(' ')}</p>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-xs text-[#f3c96a]"><th className="pb-1">Ô</th><th className="pb-1 text-right">Trả</th><th className="pb-1 text-right">Xác suất</th><th className="pb-1 text-right">Hoàn trả</th></tr></thead>
         <tbody>{slots.map((s) => (
           <tr key={s.k} className="border-t border-[#b8862f33]"><td className="py-1.5"><span className="flex items-center gap-2"><span className="grid size-6 place-items-center rounded-full bg-[#fff8ea]"><MonArt k={s.k} size={20} /></span>{s.name}</span></td>
-            <td className="text-right font-extrabold">{s.mul ? mulText(s.mul) : '—'}</td><td className="text-right">{(s.p / 100).toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{s.mul ? `${Math.round(s.mul * s.p / 100)}%` : ''}</td></tr>))}
-          {trays.map((t) => { const q = t.keys.reduce((a, k) => a + p(k), 0); return (
-            <tr key={t.k} className="border-t border-[#b8862f33]"><td className="py-1.5">{t.name} <span className="text-xs text-muted">({t.keys.map((k) => slots.find((s) => s.k === k)?.name ?? k).join(', ')})</span></td>
-              <td className="text-right font-extrabold">{mulText(t.mul)}</td><td className="text-right">{(q / 100).toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{Math.round(t.mul * q / 100)}%</td></tr>) })}</tbody>
+            <td className="text-right font-extrabold">{s.mul ? mulText(s.mul) : s.tray ? 'ăn hết mâm' : '—'}</td><td className="text-right">{(s.p / 100).toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{s.mul ? `${Math.round(s.mul * s.p / 100)}%` : ''}</td></tr>))}
+</tbody>
       </table>
       <p className="mt-3 text-xs text-muted">Mỗi ván 1% tổng tiền cược được dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho mọi người đã cược trong 12 giờ trước đó, theo tỉ lệ tổng xu cược của mỗi người. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
     </Modal>

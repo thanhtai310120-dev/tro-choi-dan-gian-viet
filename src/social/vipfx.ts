@@ -63,7 +63,7 @@ export function runVipFx(root, k, amount, qty, done) {
     if (!alive) return
     ctx.clearRect(0, 0, W, H); parts = parts.filter((p) => p.life > 0 && p.y < H + 80 && p.y > -H)
     for (const p of parts) { if (p.home) { p.x += (p.home[0] - p.x) * .06; p.y += (p.home[1] - p.y) * .06 } else { p.vx *= p.dr; p.vy = p.vy * p.dr + p.g; p.x += p.vx; p.y += p.vy } p.rot += p.vr; p.life -= p.dec; draw(p) }
-    if (shake > 0) { shake--; root.style.transform = `translate(${R(-7, 7)}px,${R(-7, 7)}px)` } else root.style.transform = ''
+    if (shake > 0) shake-- // không rung màn hình
     raf = requestAnimationFrame(loop)
   }
   // ---- 17 màn mở đầu riêng ----

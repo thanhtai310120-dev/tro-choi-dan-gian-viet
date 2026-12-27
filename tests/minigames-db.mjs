@@ -146,6 +146,18 @@ const uuid = () => crypto.randomUUID()
   const xuJ = Number((await q(`select xu from public.wallets where user_id=$1`, [j]))[0].xu)
   ok(rj.k === 'ph' && Number(rj.jackpot_paid) === 0 && xuJ === 500, 'ra Pháo hoa: không ai ăn hũ ngay')
 
+  // Nổ Mâm mặn: mọi món mặn đều trúng, mỗi món trả hệ số của món đó; món ngọt không trúng; không đặt cược vào mâm được.
+  ok(/BAD_CHOICE|choice/i.test((await call(db, `select public.place_bet('dq', $1, 'man', 100, 'J')`, [uuid()])).err ?? ''), 'không đặt cược riêng vào mâm')
+  const sm = { start_s: 5000000100 }, wm0 = Number((await q(`select xu from public.wallets where user_id=$1`, [j]))[0].xu)
+  for (const [c, a] of [['ca', 100], ['gl', 100], ['bc', 100]]) await q(`insert into mg.bets (id, user_id, game, start_s, choice, amount, name) values ($1, $2, 'dq', $3, $4, $5, 'J')`, [uuid(), j, sm.start_s, c, a])
+  await q(`update mg.config set payload = $1 where game='dq'`, [{ ...old, slots: old.slots.map((x) => ({ ...x, p: x.k === 'man' ? 10000 : 0 })) }])
+  const rm = (await q(`select mg.resolve('dq', $1) r`, [sm.start_s]))[0].r
+  await q(`update mg.config set payload = $1 where game='dq'`, [old])
+  const pays = Object.fromEntries((await q(`select choice, payout from mg.bets where start_s = $1`, [sm.start_s])).map((r) => [r.choice, Number(r.payout)]))
+  await q(`delete from mg.bets where start_s = $1`, [sm.start_s])
+  const wm1 = Number((await q(`select xu from public.wallets where user_id=$1`, [j]))[0].xu)
+  ok(rm.k === 'man' && pays.ca === 4500 && pays.gl === 1000 && pays.bc === 0 && wm1 - wm0 === 5500, `nổ Mâm mặn: Cá chép ×45, Giò lụa ×10 đều trúng, Bánh chưng không (ví +${wm1 - wm0})`)
+
   // Hũ 12 giờ: chia theo tỉ lệ tổng cược của mốc đã hết.
   const cur = Number((await q(`select mg.win_start(mg.now_s()) w`))[0].w)
   ok((cur + 25200) % 43200 === 0, 'mốc 12 giờ bắt đầu lúc 0h hoặc 12h giờ Việt Nam')
@@ -335,6 +347,10 @@ console.log('Bạn bè và quà')
   const vb = (await q(`select public.vip_buy(2) r`))[0].r
   ok(vb.vip === 2 && Number(vb.xu) === 1000000000, 'mua VIP 2 trừ đúng 5 tỷ xu')
   ok(/VIP_HAVE/.test((await call(db, `select public.vip_buy(1)`)).err ?? ''), 'không mua lại cấp thấp hơn')
+  await q(`update public.wallets set xu = 5000000000 where user_id = $1`, [a])
+  const v3 = (await q(`select public.vip_buy(3) r`))[0].r
+  ok(v3.vip === 3 && Number(v3.xu) === 0, 'đang VIP 2 lên VIP 3 chỉ bù thêm 5 tỷ (10 tỷ trừ 5 tỷ)')
+  await q(`update mg.vip set level = 2 where user_id = $1`, [a])
   ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(0, 103, 0)`)).err ?? ''), 'chưa VIP 3 thì không đeo khung chat VIP 3')
   const vs = (await q(`select public.style_set(102, 102, 0) r`))[0].r
   ok(vs.frame === 102 && vs.bubble === 102 && vs.vip === 2, 'VIP 2 đeo được viền và khung chat Lưu Ly')

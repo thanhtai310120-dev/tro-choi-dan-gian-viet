@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBurst, type Burst } from './store'
 import { ItemArt } from './art'
 import { DragonArt } from '../games/rounds/art'
-import { sfx } from '../audio/sfx'
+import { sfx, vipSound } from '../audio/sfx'
 import { GIFT, tierOf } from './gifts'
 import { runFx } from './fx'
 import { runVipFx } from './vipfx'
@@ -28,8 +28,18 @@ export function PctChips({ pcts, small }: { pcts: number[]; small?: boolean }) {
 type Part = { x: number; y: number; vx: number; vy: number; g: number; drag: number; life: number; decay: number; rot: number; vr: number; s: number; type: string; color: string; sway: number; t: number; done?: boolean }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
+/** Rung điện thoại khi quà nổ từ 90% giá trị trở lên (máy không hỗ trợ thì bỏ qua). */
+function buzz(b: Burst) {
+  const g = b.item ? GIFT[b.item] : undefined
+  if (!g || typeof navigator === 'undefined' || !('vibrate' in navigator)) return
+  const r = b.amount / (g.price * Math.max(1, b.qty))
+  if (r < .9) return
+  try { navigator.vibrate(r >= 3.5 ? [180, 70, 180, 70, 400] : r >= 2 ? [120, 60, 120, 60, 220] : r >= 1 ? [100, 50, 160] : [90]) } catch { /* bỏ qua */ }
+}
+
 export function GiftBurst() {
   const b = useBurst((s) => s.queue[0]), pop = useBurst((s) => s.pop)
+  useEffect(() => { if (b) buzz(b) }, [b])
   if (!b) return null
   if (b.item && VIP_GIFT[b.item]) return <RecipeView key={b.id} b={b} done={pop} vip />
   return CUSTOM.includes(b.item ?? '') || !b.item || !GIFT[b.item] ? <BurstView key={b.id} b={b} done={pop} /> : <RecipeView key={b.id} b={b} done={pop} />
@@ -39,7 +49,7 @@ const CUSTOM = ['mai', 'banh', 'lixi', 'phao', 'rong']
 /** Các món còn lại: hiệu ứng riêng theo công thức của từng món. */
 function RecipeView({ b, done, vip }: { b: Burst; done: () => void; vip?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => { sfx.win(); return (vip ? runVipFx : runFx)(box.current!, b.item!, b.amount, b.qty, done) }, [b, done, vip])
+  useEffect(() => { if (vip) vipSound(VIP_GIFT[b.item!].n); else sfx.win(); return (vip ? runVipFx : runFx)(box.current!, b.item!, b.amount, b.qty, done) }, [b, done, vip])
   return <div ref={box} className="fixed inset-0 z-[80] overflow-hidden" role="alert" aria-label={`+${b.amount.toLocaleString('vi-VN')} xu`} onClick={done} />
 }
 

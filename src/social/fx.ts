@@ -45,11 +45,11 @@ function heroAt(x,y,sc=1,rot=0){hero.style.transform=`translate(${x-60}px,${y-60
 function animate(dur,f,done){const t0=performance.now();const st=n=>{if(!alive)return;const q=Math.min(1,(n-t0)/dur);f(q);if(q<1)requestAnimationFrame(st);else done&&done()};requestAnimationFrame(st)}
 const ease=q=>1-Math.pow(1-q,3);
 function enter(kind,dur,done){const cx=W/2,cy=H*.42;hero.style.opacity=1;
- const m={pop:q=>heroAt(cx,cy,ease(q)*1.0+.001),drop:q=>heroAt(cx,-120+(cy+120)*(q<.7?(q/.7)**2:1-Math.sin((q-.7)/.3*Math.PI)*.12)),flyLR:q=>heroAt(-140+(cx+140)*ease(q),cy+Math.sin(q*9)*20,1,Math.sin(q*9)*8),flyRL:q=>heroAt(W+140-(W/2+140)*ease(q),cy-Math.sin(q*6)*30,1,-Math.sin(q*6)*10),
- rocket:q=>heroAt(cx+Math.sin(q*20)*(1-q)*20,H+120-(H+120-cy)*ease(q),1,0),spiral:q=>{const a=(1-q)*12,r=(1-ease(q))*Math.min(W,H)*.45;heroAt(cx+Math.cos(a)*r,cy+Math.sin(a)*r,.3+.7*q,a*30)},zoom:q=>heroAt(cx,cy,.05+ease(q)*.95,0),
- swing:q=>heroAt(cx+Math.sin(q*12)*(1-q)*80,-100+(cy+100)*ease(q),1,Math.sin(q*12)*(1-q)*30),rise:q=>heroAt(cx,H+100-(H+100-cy)*q,1),orbit:q=>{const a=q*Math.PI*4;heroAt(cx+Math.cos(a)*(1-q)*140,cy+Math.sin(a)*(1-q)*80,1)},
- grow:q=>heroAt(cx+(q<.8?R(-4,4):0),cy,.2+q*.8),flash:q=>{heroAt(cx,cy,q<.5?0.001:1);if(q>.5&&q<.56)bgEl.style.filter='brightness(3)';else bgEl.style.filter=''},wave:q=>heroAt(-120+(cx+120)*q,cy+Math.sin(q*Math.PI*3)*H*.12,1),
- bounce3:q=>heroAt(cx,cy-Math.abs(Math.sin(q*Math.PI*3))*(1-q)*H*.3),tumble:q=>heroAt(cx-(1-ease(q))*W*.6,cy-(1-ease(q))*H*.3,1,(1-q)*720)}[kind];
+ const m={pop:q=>heroAt(cx,cy,.05+ease(q)*.95),drop:q=>heroAt(cx,-120+(cy+120)*ease(q)),flyLR:q=>heroAt(-140+(cx+140)*ease(q),cy),flyRL:q=>heroAt(W+140-(W/2+140)*ease(q),cy),
+ rocket:q=>heroAt(cx,H+120-(H+120-cy)*ease(q)),spiral:q=>{const a=(1-ease(q))*5,r=(1-ease(q))*Math.min(W,H)*.4;heroAt(cx+Math.cos(a)*r,cy+Math.sin(a)*r,.3+.7*q)},zoom:q=>heroAt(cx,cy,.05+ease(q)*.95),
+ swing:q=>heroAt(cx,-100+(cy+100)*ease(q),.6+.4*q),rise:q=>heroAt(cx,H+100-(H+100-cy)*ease(q)),orbit:q=>{const a=ease(q)*Math.PI*2;heroAt(cx+Math.cos(a)*(1-ease(q))*120,cy+Math.sin(a)*(1-ease(q))*70)},
+ grow:q=>heroAt(cx,cy,.2+ease(q)*.8),flash:q=>{heroAt(cx,cy,q<.5?0.001:1);if(q>.5&&q<.56)bgEl.style.filter='brightness(2)';else bgEl.style.filter=''},wave:q=>heroAt(-120+(cx+120)*ease(q),cy+Math.sin(ease(q)*Math.PI)*H*.05),
+ bounce3:q=>heroAt(cx,cy-(1-ease(q))*H*.25),tumble:q=>heroAt(cx-(1-ease(q))*W*.5,cy-(1-ease(q))*H*.25,1,(1-ease(q))*90)}[kind];
  animate(dur,m,done)}
 function finale(kind,big){const cx=W/2,cy=H*.42,n=big?2:1;
  ({shells:()=>{for(let i=0;i<4*n;i++)later(i*300,()=>P({x:R(W*.15,W*.85),y:H+10,vy:-R(H/75,H/60),vx:R(-.8,.8),g:.2,t:'shell',dec:0}))},rain:()=>rainP(60*n,1800,'coin'),shock:()=>{for(let i=0;i<n+1;i++)later(i*250,()=>P({x:cx,y:cy,t:'shock',c:'#ffd56a',dec:.02}))},flash:()=>{bgEl.style.filter='brightness(2.5)';later(120,()=>bgEl.style.filter='');spray(40*n,cx,cy,'spark')},

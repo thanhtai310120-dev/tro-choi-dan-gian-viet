@@ -53,3 +53,30 @@ export const sfx = {
     for (let i = 0; i < 7; i++) tone('crowd', 330 + Math.random() * 240, Math.random() * 0.5, 1 + Math.random() * 0.7, 0.035, 'sawtooth', 480 + Math.random() * 300)
   }),
 }
+
+/** Âm thanh riêng của từng quà VIP (4–20), tổng hợp bằng Web Audio. */
+const bell = (at: number, f: number, dur = 1.6, v = .28) => { tone('fx', f, at, dur, v, 'sine'); tone('fx', f * 2.76, at, dur * .5, v * .35, 'sine'); tone('fx', f * 5.4, at, dur * .25, v * .15, 'sine') }
+const gong = (at: number, f = 98, dur = 3.2) => { tone('fx', f, at, dur, .45, 'sine'); tone('fx', f * 1.48, at, dur * .8, .2, 'sine'); tone('fx', f * 2.1, at, dur * .6, .14, 'triangle'); noise('fx', at, .25, .25, 400, 1) }
+const drum = (at: number, v = .5) => { tone('fx', 90, at, .35, v, 'sine', 45); noise('fx', at, .12, v * .5, 180, 1) }
+const run = (at: number, fs: number[], step: number, dur = .5, v = .22, type: OscillatorType = 'triangle') => fs.forEach((f, i) => tone('fx', f, at + i * step, dur, v, type))
+const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760]
+const VIP_SOUND: Record<number, () => void> = {
+  4: () => { drum(0, .7); gong(.05, 110, 2.6); bell(.5, 1319, 1.2) },
+  5: () => { run(0, [1568, 1760, 2093, 2349, 2637, 3136, 3520], .16, .6, .16, 'sine'); bell(1.3, 1047) },
+  6: () => { [0, .22, .44, .66, .88, 1.1].forEach((t, i) => drum(t, i % 2 ? .35 : .55)); run(1.2, [392, 523, 659], .1, .9, .2, 'sawtooth') },
+  7: () => { run(0, [392, 523, 659], .14, .35, .18, 'sawtooth'); [523, 659, 784, 1047].forEach((f) => tone('fx', f, .5, 1.4, .14, 'sawtooth')) },
+  8: () => { [1568, 2093, 1760, 2349, 2637, 3136].forEach((f, i) => bell(i * .14, f, 1.2, .14)) },
+  9: () => { run(0, [784, 880, 1047, 1175, 1047, 880, 1175, 1319], .2, .45, .2, 'sine'); noise('fx', 0, 2.4, .08, 700, .6, .8) },
+  10: () => { for (let i = 0; i < 26; i++) { const t = i * .06 + Math.random() * .04; noise('fx', t, .05, .25, 4200 + Math.random() * 2000, 8); tone('fx', 2000 + Math.random() * 1500, t, .12, .06, 'sine') } [523, 659, 784].forEach((f) => tone('fx', f, 1.4, 1.2, .16)) },
+  11: () => { bell(0, 1319, 1.8, .2); bell(.35, 1760, 1.6, .2); bell(.7, 1568, 1.6, .2); gong(1.1, 147, 2) },
+  12: () => { bell(0, 196, 3.4, .4); run(.6, [784, 988, 1175, 1568], .25, 1, .12, 'sine') },
+  13: () => { noise('fx', 0, 2.2, .5, 90, .7, .3); noise('fx', .05, .25, .5, 1800, 1); bell(1.2, 880, 1.4, .2) },
+  14: () => { tone('fx', 110, 0, 1.2, .35, 'sawtooth', 55); noise('fx', 0, 1.1, .35, 320, 1.2, .1); drum(1.1, .7); drum(1.35, .5) },
+  15: () => { noise('fx', 0, 1.8, .3, 650, .5, .4); for (let i = 0; i < 18; i++) noise('fx', .2 + Math.random() * 1.6, .03, .3, 2500 + Math.random() * 2000, 4); tone('fx', 440, .2, 1.2, .14, 'triangle', 880) },
+  16: () => { noise('fx', 0, 1.6, .25, 380, .5, .8); noise('fx', 1, 1.6, .22, 300, .5, .8); for (let i = 0; i < 8; i++) tone('fx', 600 + i * 80, .3 + i * .15, .15, .1, 'sine', 1200) },
+  17: () => { run(0, [1047, 1319, 1568, 1976, 2093, 2637, 3136, 3951], .07, .5, .14, 'sine'); bell(.7, 2093, 1.4, .16) },
+  18: () => { tone('fx', 1200, 0, .5, .2, 'sine', 2400); tone('fx', 2400, .5, .6, .16, 'sine', 1600); run(.9, [523, 659, 784, 1047, 1319, 1568], .08, .8, .14) },
+  19: () => { run(0, PENTA.slice(0, 9), .12, .6, .18, 'triangle'); gong(1.15, 82, 3) },
+  20: () => { gong(0, 73, 3.6); drum(.1, .8); drum(.4, .6); run(.5, [523, 659, 784, 1047], .12, .6, .18, 'sawtooth'); [523, 659, 784, 1047, 1319].forEach((f) => tone('fx', f, 1.1, 1.8, .12, 'sawtooth')); [2093, 2637, 3136].forEach((f, i) => bell(1.3 + i * .15, f, 1.4, .12)) },
+}
+export const vipSound = (n: number) => when('fx', () => VIP_SOUND[n]?.())

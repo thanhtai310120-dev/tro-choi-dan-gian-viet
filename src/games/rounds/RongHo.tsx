@@ -22,7 +22,7 @@ export const RH_NAME: Record<string, string> = { r: 'Rồng thắng', h: 'Hổ t
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, now } = useRound('rh')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal } = useRound('rh')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -90,6 +90,7 @@ export function RongHo() {
           </div>
         </div>
       </section>
+      {can && lastTotal > 0 && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b></> : can ? 'Chọn mức cược ở dưới rồi bấm vào ô để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
       <LivePanel st={st} online={online} now={now} label={(k) => RH_NAME[k] ?? k} />
 

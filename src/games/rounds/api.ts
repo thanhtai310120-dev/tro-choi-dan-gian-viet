@@ -111,6 +111,29 @@ export function useRound(game: Game) {
     }
   }, [st, phase, game, load])
 
+  // Đặt như ván trước: nhớ cược của ván vừa xong (theo máy), bấm một nút là đặt lại y như vậy.
+  const lastKey = `last-bet-${game}`, prev = useRef<{ start: number; mine: Record<string, number> } | null>(null)
+  const [last, setLast] = useState<Record<string, number> | null>(() => { try { return JSON.parse(localStorage.getItem(lastKey) ?? 'null') } catch { return null } })
+  useEffect(() => {
+    if (!st) return
+    const p = prev.current
+    if (p && p.start !== st.start_s && Object.values(p.mine).some((v) => v > 0)) {
+      setLast(p.mine); try { localStorage.setItem(lastKey, JSON.stringify(p.mine)) } catch { /* bỏ qua */ }
+    }
+    if (!p || p.start !== st.start_s || Object.keys(st.mine).length) prev.current = { start: st.start_s, mine: st.mine }
+  }, [st, lastKey])
+  const lastTotal = last ? Object.values(last).reduce((a, b) => a + b, 0) : 0
+  const repeat = useCallback(() => {
+    if (!st || !last) return
+    if (phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
+    if (useWallet.getState().xu < lastTotal) { sfx.error(); toast(`Cần ${lastTotal.toLocaleString('vi-VN')} xu để đặt như ván trước.`, 'error'); return }
+    const chips = [...st.bets].sort((a, b) => b - a)
+    for (const [k, v] of Object.entries(last)) {
+      let left = v
+      for (const c of chips) while (left >= c) { void bet(k, c); left -= c }
+    }
+  }, [st, last, lastTotal, phase, bet])
+
   // Ai đang mở trò này (kênh hiện diện của Supabase Realtime).
   const [online, setOnline] = useState<{ uid: string; name: string }[]>([])
   useEffect(() => {
@@ -130,7 +153,7 @@ export function useRound(game: Game) {
     return () => { dead = true; if (ch) void ch.unsubscribe() }
   }, [game])
 
-  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online }
+  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online, repeat, lastTotal }
 }
 
 export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult & Partial<TXResult>) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

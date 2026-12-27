@@ -13,7 +13,7 @@ import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, Resu
 const W = 390, H = 404, CX = 195, CY = 195, R = 140
 
 export function DuQuay() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, now } = useRound('dq')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal } = useRound('dq')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
@@ -89,6 +89,7 @@ export function DuQuay() {
             <span className="leading-tight"><b className="block text-[13px]">Nổ {t.name}</b><span className="text-[10.5px] font-bold text-[#f3c96a]">ăn hết {t.keys.length} món {t.k === 'man' ? 'mặn' : 'ngọt'}</span></span>
           </div>))}
       </div>
+      {can && lastTotal > 0 && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b> · {betIn}</> : can ? 'Chọn mức cược ở dưới rồi bấm vào món để đặt. Nổ mâm thì mọi món trong mâm đều trúng.' : 'Đợi ván sau để đặt cược.'}</p>
 
       <div className="flex items-center gap-1.5 rounded-2xl bg-[linear-gradient(#7d1222,#4e0912)] px-2.5 py-2 shadow-[0_0_0_1px_#b8862f]">

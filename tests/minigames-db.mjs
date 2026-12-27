@@ -312,11 +312,20 @@ console.log('Bạn bè và quà')
   ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.floor(500000 * x / 100), 0),
     `mỗi món nổ một tỉ lệ riêng, không trùng nhau (${g.pcts.join(', ')}%), tổng xu đúng bằng cộng từng món`)
   const cat = (await q(`select count(*)::int n, min(price)::bigint lo, max(price)::bigint hi from mg.gift_items`))[0]
-  ok(cat.n === 50 && Number(cat.lo) === 10000 && Number(cat.hi) === 10000000, '50 món quà, giá từ 10.000 đến 10.000.000 xu')
+  ok(cat.n === 100 && Number(cat.lo) === 10000 && Number(cat.hi) === 2000000000, '100 món quà, giá từ 10.000 đến 2.000.000.000 xu')
+  const avgK = async (k) => Number((await q(`select avg(x)::float a from (select unnest(mg.gift_pcts(1, $1)) x from generate_series(1, 3000)) z`, [k]))[0].a)
+  const a1 = await avgK(1), a5 = await avgK(5)
+  ok(a1 > 220 && a1 < 280 && a5 > 60 && a5 < 110, `quà đắt nổ to hiếm hơn: trung bình ${Math.round(a1)}% (thường) so với ${Math.round(a5)}% (từ 1 tỷ)`)
   await q(`update public.wallets set xu = 10000000 where user_id = $1`, [a])
   const sg = (await q(`select public.send_gift($1, $2, 'thantai', 1) r`, [uuid(), a]))[0].r
   const xa = Number((await q(`select xu from public.wallets where user_id = $1`, [a]))[0].xu)
   ok(sg.self && xa === 10000000 - 10000000 + sg.amount && sg.xu === xa, `tự tặng mình Hũ thần tài: trả 10.000.000, nhận lại ${sg.pct}% (ví ${xa})`)
+  const cb = (await q(`select public.profile_get($1) r`, [b]))[0].r.style, ca = (await q(`select public.profile_get($1) r`, [a]))[0].r.style
+  ok(Number(cb.pts) === 500000 && cb.lv === 4, `người nhận 5 Pháo hoa được 500.000 điểm quyến rũ, cấp ${cb.lv}`)
+  ok(Number(ca.pts) === 2000000 && ca.lv === 5, `tự tặng Hũ thần tài cũng được 2.000.000 điểm, cấp ${ca.lv}`)
+  ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(6, 0, 0)`)).err ?? ''), 'chưa đủ cấp thì không đeo được viền Kim Long')
+  const ss = (await q(`select public.style_set(4, 5, 0) r`))[0].r
+  ok(ss.frame === 4 && ss.bubble === 5, 'đủ cấp thì đeo viền Ngọc Bích và khung chat Hổ Phách')
   const wa = (await q(`select public.gift_wall($1) r`, [a]))[0].r, wb = (await q(`select public.gift_wall($1) r`, [b]))[0].r
   ok(wa.items.length === 1 && wa.items[0].item === 'thantai' && wa.recent[0].self, 'tường quà của mình có món tự tặng')
   ok(wb.items[0].item === 'phao' && Number(wb.items[0].n) === 5 && wb.recent[0].name === 'An', 'tường quà người nhận có 5 Pháo hoa của An')

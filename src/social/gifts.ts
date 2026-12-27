@@ -1,8 +1,8 @@
 /**
- * 50 món quà mặc định, giá từ 10.000 đến 10.000.000 xu. Máy chủ giữ cùng bảng giá (mg.gift_items, sinh từ danh sách này).
+ * 100 món quà mặc định, giá từ 10.000 đến 2.000.000.000 xu. Máy chủ giữ cùng bảng giá (mg.gift_items, sinh từ danh sách này).
  * Năm món có hình vẽ riêng (mai, banh, lixi, phao, rong); các món còn lại vẽ bằng biểu tượng trong khung theo hạng.
  */
-export type Tier = 1 | 2 | 3 | 4
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6
 export interface GiftItem { k: string; name: string; price: number; e: string }
 
 export const GIFTS: GiftItem[] = [
@@ -56,8 +56,61 @@ export const GIFTS: GiftItem[] = [
   { k: 'kylan', name: 'Kỳ lân', price: 9_000_000, e: '🦄' },
   { k: 'hanhtinh', name: 'Hành tinh', price: 10_000_000, e: '🪐' },
   { k: 'thantai', name: 'Hũ thần tài', price: 10_000_000, e: '🏺' },
+  { k: 'thuyenrong', name: 'Thuyền rồng', price: 12_000_000, e: '🛶' },
+  { k: 'denkeoquan', name: 'Đèn kéo quân', price: 15_000_000, e: '🏮' },
+  { k: 'trongdong', name: 'Trống đồng', price: 18_000_000, e: '🥁' },
+  { k: 'dantranh', name: 'Đàn tranh vàng', price: 20_000_000, e: '🪕' },
+  { k: 'kieuhoa', name: 'Kiệu hoa', price: 25_000_000, e: '💮' },
+  { k: 'khinhkhicau', name: 'Khinh khí cầu', price: 30_000_000, e: '🎈' },
+  { k: 'xeco', name: 'Xe cổ', price: 35_000_000, e: '🚘' },
+  { k: 'moto', name: 'Mô tô phân khối lớn', price: 40_000_000, e: '🏍️' },
+  { k: 'ngua_o', name: 'Ngựa ô', price: 45_000_000, e: '🐴' },
+  { k: 'voichien', name: 'Voi chiến', price: 50_000_000, e: '🐘' },
+  { k: 'hotrang', name: 'Hổ trắng', price: 60_000_000, e: '🐅' },
+  { k: 'caytien', name: 'Cây tiền', price: 70_000_000, e: '🌳' },
+  { k: 'thacvang', name: 'Thác vàng', price: 80_000_000, e: '🌊' },
+  { k: 'senvang', name: 'Hoa sen vàng', price: 90_000_000, e: '🪷' },
+  { k: 'longbao', name: 'Long bào', price: 100_000_000, e: '👘' },
+  { k: 'anngoc', name: 'Ấn ngọc', price: 120_000_000, e: '🟢' },
+  { k: 'kiemthan', name: 'Kiếm thần', price: 150_000_000, e: '🗡️' },
+  { k: 'ngaivang', name: 'Ngai vàng', price: 180_000_000, e: '🪑' },
+  { k: 'tauhoa', name: 'Tàu hoả tốc hành', price: 200_000_000, e: '🚄' },
+  { k: 'tructhang', name: 'Trực thăng', price: 250_000_000, e: '🚁' },
+  { k: 'taungam', name: 'Tàu ngầm', price: 300_000_000, e: '🛳️' },
+  { k: 'bietthu', name: 'Biệt thự', price: 350_000_000, e: '🏡' },
+  { k: 'toathap', name: 'Toà tháp', price: 400_000_000, e: '🗼' },
+  { k: 'daorieng', name: 'Đảo riêng', price: 450_000_000, e: '🏝️' },
+  { k: 'nuivang', name: 'Núi vàng', price: 500_000_000, e: '⛰️' },
+  { k: 'mokimcuong', name: 'Mỏ kim cương', price: 550_000_000, e: '💠' },
+  { k: 'cauvong', name: 'Cầu vồng', price: 600_000_000, e: '🌈' },
+  { k: 'saobang', name: 'Sao băng', price: 650_000_000, e: '🌠' },
+  { k: 'phuonglua', name: 'Phượng hoàng lửa', price: 700_000_000, e: '🔥' },
+  { k: 'rongbang', name: 'Rồng băng', price: 750_000_000, e: '❄️' },
+  { k: 'ronglua', name: 'Rồng lửa', price: 800_000_000, e: '🐲' },
+  { k: 'longcung', name: 'Long cung', price: 850_000_000, e: '🐚' },
+  { k: 'cungdienbang', name: 'Cung điện băng', price: 900_000_000, e: '🧊' },
+  { k: 'thanden', name: 'Thần đèn', price: 950_000_000, e: '🪔' },
+  { k: 'phithuyen', name: 'Phi thuyền', price: 1_000_000_000, e: '🛸' },
+  { k: 'tramvutru', name: 'Trạm vũ trụ', price: 1_050_000_000, e: '🛰️' },
+  { k: 'mattroi', name: 'Mặt trời', price: 1_100_000_000, e: '☀️' },
+  { k: 'saochoi', name: 'Sao chổi', price: 1_200_000_000, e: '☄️' },
+  { k: 'lockimcuong', name: 'Lốc kim cương', price: 1_300_000_000, e: '🌀' },
+  { k: 'banhxe', name: 'Bánh xe vận mệnh', price: 1_400_000_000, e: '🎡' },
+  { k: 'thienthach', name: 'Thiên thạch vàng', price: 1_500_000_000, e: '🪨' },
+  { k: 'rongchindau', name: 'Rồng chín đầu', price: 1_600_000_000, e: '🐉' },
+  { k: 'hoangthanh', name: 'Hoàng thành', price: 1_700_000_000, e: '🏯' },
+  { k: 'thienha', name: 'Thiên hà', price: 1_750_000_000, e: '🌌' },
+  { k: 'kimtuthap', name: 'Kim tự tháp', price: 1_800_000_000, e: '🔺' },
+  { k: 'tinhvan', name: 'Tinh vân', price: 1_850_000_000, e: '✨' },
+  { k: 'thanlong', name: 'Thần long', price: 1_900_000_000, e: '🀄' },
+  { k: 'nganha', name: 'Ngân hà', price: 1_950_000_000, e: '💫' },
+  { k: 'thiencung', name: 'Thiên cung', price: 2_000_000_000, e: '⛩️' },
+  { k: 'vutru', name: 'Vũ trụ', price: 2_000_000_000, e: '🪐' },
 ]
 export const GIFT = Object.fromEntries(GIFTS.map((g) => [g.k, g])) as Record<string, GiftItem>
-export const tierOf = (price: number): Tier => (price >= 4_000_000 ? 4 : price >= 600_000 ? 3 : price >= 60_000 ? 2 : 1)
-export const TIER_NAME: Record<Tier, string> = { 1: 'Bình dân', 2: 'Sang', 3: 'Quý', 4: 'Huyền thoại' }
-export const priceLabel = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN')}M` : `${n / 1e3}K`)
+export const tierOf = (price: number): Tier => (price >= 1e9 ? 6 : price >= 12_000_000 ? 5 : price >= 4_000_000 ? 4 : price >= 600_000 ? 3 : price >= 60_000 ? 2 : 1)
+export const TIER_NAME: Record<Tier, string> = { 1: 'Bình dân', 2: 'Sang', 3: 'Quý', 4: 'Huyền thoại', 5: 'Thần thoại', 6: 'Chí tôn' }
+export const priceLabel = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN')} tỷ` : n >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN')}M` : `${n / 1e3}K`)
+
+/** Điểm quyến rũ người nhận được: 20% giá quà. */
+export const charmOf = (price: number, qty = 1) => Math.floor(price * qty * 0.2)

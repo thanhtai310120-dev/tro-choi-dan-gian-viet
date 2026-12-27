@@ -7,6 +7,7 @@ import { go } from '../../store/ui'
 import { useAccount } from '../../online/account'
 import { short } from '../../lib/num'
 import { PlayerSheet } from '../../social/PlayerSheet'
+import { Badge, Framed, useStyles } from '../../social/charm'
 import { history, type Game, type RoundState } from './api'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -145,6 +146,7 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
   const on = new Set(online.map((o) => o.uid))
   const total = Number(st.win_total ?? 0), pot = Number(st.jackpot ?? 0), start = st.win_s ?? 0, end = st.win_e ?? 0
   const list = (st.bettors ?? []).map((b) => ({ ...b, amount: Number(b.amount), pct: total ? Number(b.amount) / total * 100 : 0, share: total ? Math.floor(pot * Number(b.amount) / total) : 0 }))
+  const sty = useStyles(list.slice(0, 50).map((b) => b.uid))
   const last = st.last_jp, mineJp = st.my_jp && st.my_jp.window_s === last?.window_s ? Number(st.my_jp.xu) : 0
   const elapsed = end > start ? Math.min(1, Math.max(0, (now / 1000 - start) / (end - start))) : 0
   const card = (b: typeof list[number], i: number) => {
@@ -152,11 +154,11 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
     return (
       <li key={b.uid} className="shrink-0 snap-start"><button onClick={() => onPick({ uid: b.uid, name: b.name })} aria-label={`${b.name}: ${fmt(b.amount)} xu cược. Bấm để kết bạn hoặc tặng quà`} className={`relative flex w-[80px] flex-col items-center rounded-2xl px-1.5 pt-3 pb-2 text-center ${mine ? 'bg-[#f7d36b24] shadow-[inset_0_0_0_1.5px_#f3c96a]' : i < 3 ? 'bg-[#00000047] shadow-[inset_0_0_0_1px_#b8862f66]' : 'bg-[#00000029]'}`}>
         <span className={`absolute top-1 left-1 grid size-5 place-items-center rounded-full text-[10px] font-black ${i < 3 ? MEDAL[i] : 'bg-[#2a0308] text-[#f3c96a] shadow-[inset_0_0_0_1px_#b8862f]'}`}>{i + 1}</span>
-        <span className="relative grid size-9 place-items-center rounded-full font-black shadow-[0_0_0_2px_#b8862f]" style={{ background: avatarColor(b.name) }}>
+        <Framed frame={sty(b.uid).frame} size={40}><span className={`relative grid size-9 place-items-center rounded-full font-black ${sty(b.uid).frame ? '' : 'shadow-[0_0_0_2px_#b8862f]'}`} style={{ background: avatarColor(b.name) }}>
           {b.name.slice(0, 1).toUpperCase()}
           {on.has(b.uid) && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-[#3fd17f] shadow-[0_0_0_2px_#4e0912]" title="Đang online" />}
-        </span>
-        <b className="mt-1 w-full truncate text-[12px] leading-tight">{mine ? 'Bạn' : b.name}</b>
+        </span></Framed>
+        <b className="mt-1 flex w-full items-center justify-center gap-0.5 text-[12px] leading-tight"><Badge lv={sty(b.uid).lv} size={11} /><span className="truncate">{mine ? 'Bạn' : b.name}</span></b>
         <b className="text-[13px] leading-tight tabular-nums text-[#fff2b8]" title={`${fmt(b.amount)} xu cược`}>{compact(b.amount)}</b>
         <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(4, b.pct)}%` }} /></span>
         <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={`Dự kiến nhận ${fmt(b.share)} xu từ hũ`}>hũ +{compact(b.share)}</span>

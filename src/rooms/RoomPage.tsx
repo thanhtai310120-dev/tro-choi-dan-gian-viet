@@ -10,6 +10,7 @@ import { EmbedClose } from '../games/rounds/kit'
 import { useBurst, useFriends } from '../social/store'
 import { GiftPicker, LUCK_NOTE } from '../social/GiftPicker'
 import { ItemArt } from '../social/art'
+import { Badge, BUBBLES, Framed, LEVELS, NO_STYLE, ROOM_BG } from '../social/charm'
 import { useRoom, type Msg, type Person, type RoomState } from './api'
 import { Voice } from './voice'
 
@@ -82,22 +83,24 @@ function Room({ id }: { id: string }) {
     e.preventDefault(); const b = text.trim(); if (!b) return
     setText(''); try { await act('room_send', { p_body: b }) } catch (x) { setText(b); err(x) }
   }
+  const sty = (uid: string | null) => (uid && st.styles?.[uid]) || NO_STYLE
   const seatEl = (n: number) => {
     const s = seatOf(n), locked = r.locked_seats.includes(n), talk = s && speaking[s.uid], big = n === 0
     const size = big ? 'size-[64px] text-2xl' : 'size-[52px] text-xl'
     return (
       <button key={n} className="flex flex-col items-center gap-1 text-[11px] font-bold" aria-label={s ? `Ghế ${n}: ${s.name}${s.mic ? ', đang mở mic' : ''}` : locked ? `Ghế ${n} đã khoá` : `Ghế ${n} trống, bấm để ngồi`}
         onClick={() => s ? setWho({ uid: s.uid, name: s.name, muted: false }) : owner ? setSeatMenu(n) : locked ? toast('Ghế này đã bị chủ phòng khoá.') : n === 0 ? toast('Ghế này của chủ phòng.') : sit(n)}>
-        <span className={`relative grid ${size} place-items-center rounded-full font-black ${s ? '' : 'bg-[#0005] text-[#b8862f] shadow-[inset_0_0_0_1.5px_#b8862f88]'} ${talk ? 'shadow-[0_0_0_2px_#f3c96a,0_0_0_6px_#7ee2a866,0_0_18px_#7ee2a8]' : s ? (big ? 'shadow-[0_0_0_3px_#f3c96a]' : 'shadow-[0_0_0_2px_#b8862f]') : ''}`} style={s ? { background: color(s.name) } : undefined}>
+        <Framed frame={s ? sty(s.uid).frame : 0} size={big ? 78 : 64}><span className={`relative grid ${size} place-items-center rounded-full font-black ${s ? '' : 'bg-[#0005] text-[#b8862f] shadow-[inset_0_0_0_1.5px_#b8862f88]'} ${talk ? 'shadow-[0_0_0_2px_#f3c96a,0_0_0_6px_#7ee2a866,0_0_18px_#7ee2a8]' : s ? (big ? 'shadow-[0_0_0_3px_#f3c96a]' : 'shadow-[0_0_0_2px_#b8862f]') : ''}`} style={s ? { background: color(s.name) } : undefined}>
           {s ? s.name.slice(0, 1).toUpperCase() : locked ? <Lock size={18} /> : '+'}
           {s && <span className="absolute -right-1 -bottom-1 grid size-[19px] place-items-center rounded-full bg-[#2a0308] shadow-[0_0_0_1.5px_#b8862f]">{s.mic ? <Mic size={11} className="text-[#7ee2a8]" /> : <MicOff size={11} className="text-muted" />}</span>}
-        </span>
-        <span className="max-w-[70px] truncate">{s ? `${s.name}${big ? ' · chủ' : ''}` : big ? 'Chủ phòng' : `Ghế ${n}`}</span>
+        </span></Framed>
+        <span className="flex max-w-[76px] items-center gap-0.5">{s && <Badge lv={sty(s.uid).lv} size={12} />}<span className="truncate">{s ? `${s.name}${big ? ' · chủ' : ''}` : big ? 'Chủ phòng' : `Ghế ${n}`}</span></span>
       </button>)
   }
 
   return (
-    <main className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden" style={{ background: `radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, ${r.color}, #fff 6%), #4e0912 55%, #2a0308)` }}>
+    <main className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden" style={{ background: r.bg && ROOM_BG[r.bg] ? ROOM_BG[r.bg].bg : `radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, ${r.color}, #fff 6%), #4e0912 55%, #2a0308)` }}>
+      {!!r.bg && ROOM_BG[r.bg] && <div className="pointer-events-none absolute inset-x-6 top-[84px] flex justify-between text-2xl opacity-70" aria-hidden><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span></div>}
       <header className="flex items-center gap-2 px-3 pt-3">
         <button className="icon-btn" aria-label="Rời phòng" onClick={() => go('home')}><ChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 leading-tight"><h1 className="title-gold truncate text-[19px]">{r.name}</h1>
@@ -112,9 +115,9 @@ function Room({ id }: { id: string }) {
       <div className="mt-2.5 flex gap-1.5 px-3">{(Object.keys(GAMES) as GameKey[]).map((k) => <button key={k} className="btn btn-soft btn-sm min-h-9 flex-1 !px-1 text-xs" onClick={() => setGame(k)}>{k === 'tx' ? '🎲' : k === 'rh' ? '🐉' : '🎡'} {GAMES[k][0]}</button>)}</div>
 
       <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2 text-[13px]" aria-live="polite" aria-label="Tin nhắn">
-        {msgs.map((m) => m.kind === 'system' ? <p key={m.id} className="text-center text-[11px] text-muted">{m.body}</p>
+        {msgs.map((m) => m.kind === 'system' ? (m.meta?.enter ? <p key={m.id} className="charm-enter rounded-full py-1 text-center text-xs font-extrabold text-[#fff2b8]">✨ <Badge lv={m.meta.lv ?? 9} size={13} /> {LEVELS[(m.meta.lv ?? 9) - 1]?.name} {m.body} ✨</p> : <p key={m.id} className="text-center text-[11px] text-muted">{m.body}</p>)
           : m.kind === 'gift' && m.meta ? <div key={m.id} className="flex w-fit max-w-[95%] items-start gap-1.5 rounded-xl bg-[linear-gradient(90deg,#e0a42c55,#0000)] px-2.5 py-1 text-[#fff2b8]"><ItemArt k={m.meta.item} size={24} /><span className="min-w-0"><span>{m.body} → <b className="text-[#7ee2a8]">+{fmt(m.meta.amount)} xu</b></span></span></div>
-          : <p key={m.id} className="w-fit max-w-[92%] rounded-xl bg-[#0004] px-2.5 py-1 [overflow-wrap:anywhere]"><button className="font-bold text-[#f3c96a]" onClick={() => m.uid && setWho({ uid: m.uid, name: m.name, muted: false })}>{m.name}:</button> {m.body}</p>)}
+          : <p key={m.id} className="w-fit max-w-[92%] rounded-xl px-2.5 py-1 [overflow-wrap:anywhere]" style={BUBBLES[sty(m.uid).bubble]?.style ?? BUBBLES[0].style}>{BUBBLES[sty(m.uid).bubble]?.icon && <span className="mr-1">{BUBBLES[sty(m.uid).bubble].icon}</span>}<Badge lv={sty(m.uid).lv} size={13} /> <button className="font-bold text-[#f3c96a]" onClick={() => m.uid && setWho({ uid: m.uid, name: m.name, muted: false })}>{m.name}:</button> {m.body}</p>)}
         <div ref={chatEnd} />
       </div>
 
@@ -132,7 +135,7 @@ function Room({ id }: { id: string }) {
           const seat = st.seats.find((s) => s.uid === p.uid)
           return <li key={p.uid}><button className="flex w-full items-center gap-2.5 rounded-xl bg-[#0003] p-2 text-left" onClick={() => { setSheet(null); setWho(p) }}>
             <span className="grid size-9 place-items-center rounded-full font-black shadow-[0_0_0_1.5px_#b8862f]" style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span>
-            <b className="min-w-0 flex-1 truncate">{p.name}</b><span className="text-xs text-muted">{p.uid === r.owner ? 'Chủ phòng' : seat ? `Ghế ${seat.seat}` : ''}{p.muted ? ' · cấm chat' : ''}</span></button></li>
+            <b className="flex min-w-0 flex-1 items-center gap-1"><Badge lv={sty(p.uid).lv} size={15} /><span className="truncate">{p.name}</span></b><span className="text-xs text-muted">{p.uid === r.owner ? 'Chủ phòng' : seat ? `Ghế ${seat.seat}` : ''}{p.muted ? ' · cấm chat' : ''}</span></button></li>
         })}</ul></Modal>}
       {sheet === 'menu' && <RoomMenu st={st} onClose={() => setSheet(null)} act={act} refresh={poll} />}
       {seatMenu !== null && <Modal title={seatMenu === 0 ? 'Ghế chủ phòng' : `Ghế ${seatMenu}`} onClose={() => setSeatMenu(null)}>

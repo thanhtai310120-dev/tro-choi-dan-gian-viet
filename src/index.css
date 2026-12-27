@@ -213,3 +213,17 @@ input, select { font-size: 16px; }
 @keyframes burst-spin { to { rotate: 360deg } }
 @keyframes burst-in { from { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .burst-rays { animation: none } }
+
+.charm-badge { display: inline-grid; place-items: center; flex: none; vertical-align: -0.2em; clip-path: polygon(50% 0, 100% 22%, 100% 70%, 50% 100%, 0 70%, 0 22%); color: #fff; font-weight: 900; font-family: Georgia, serif; text-shadow: 0 1px 2px #0009; line-height: 1; }
+.charm-shine { animation: charm-shine 2.4s linear infinite; }
+@keyframes charm-shine { 50% { filter: brightness(1.4); } }
+.charm-ring { position: absolute; inset: 0; border-radius: 9999px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.charm-spin { animation: charm-spin 4s linear infinite; }
+@keyframes charm-spin { to { rotate: 1turn; } }
+.charm-enter { animation: charm-enter 3.2s ease-out both; background: linear-gradient(90deg, #0000, #f3c96a55, #a8e6ff55, #0000); background-size: 200% 100%; }
+@keyframes charm-enter { 0% { background-position: 200% 0; opacity: 0; } 15% { opacity: 1; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .charm-shine, .charm-spin, .charm-enter { animation: none; } }
+.fx-amt { position: absolute; left: 0; right: 0; top: 64%; text-align: center; white-space: nowrap; font: 900 clamp(26px, 8.5vw, 52px) Georgia, serif; color: #fff2b8; text-shadow: 0 3px 0 #0009, 0 0 24px #ffd56a; opacity: 0; transform: scale(.6); transition: all .35s cubic-bezier(.2, 1.6, .4, 1); }
+.fx-qty { position: absolute; left: 50%; top: 28%; margin-left: 50px; border-radius: 999px; background: linear-gradient(#fff2b8, #e0a42c); color: #5a0a12; padding: 2px 10px; font-size: 18px; opacity: 0; transition: opacity .3s; }
+.fx-qty:empty { display: none; }
+.fx-amt.on, .fx-qty.on { opacity: 1; transform: none; }

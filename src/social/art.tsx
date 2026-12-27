@@ -2,7 +2,7 @@
 import { MonArt, DragonArt } from '../games/rounds/art'
 import { GIFT, tierOf } from './gifts'
 
-const RING = { 1: ['#f6e7c8', '#c9a66b'], 2: ['#eef4ff', '#8fb3e8'], 3: ['#fff2b8', '#e0a42c'], 4: ['#ffe0f4', '#c46bff'] } as const
+const RING = { 1: ['#f6e7c8', '#c9a66b'], 2: ['#eef4ff', '#8fb3e8'], 3: ['#fff2b8', '#e0a42c'], 4: ['#ffe0f4', '#c46bff'], 5: ['#d9fff1', '#20b486'], 6: ['#ffffff', '#ff4d6d'] } as const
 
 export function ItemArt({ k, size = 56 }: { k: string | null; size?: number }) {
   if (k === 'banh') return <MonArt k="bc" size={size} />

@@ -1,5 +1,5 @@
 /** Trang chủ: danh sách phòng trò chuyện đang mở và nút mua phòng. Trang cá nhân của mỗi người. */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Lock, Gift, UserPlus, Check, DoorOpen } from 'lucide-react'
 import { Modal, Page } from '../components/ui'
 import { rpc } from '../online/backend'
@@ -10,6 +10,7 @@ import { useFriends, PAGE_NAME } from '../social/store'
 import { GiftShop } from '../social/GiftShop'
 import { ItemArt } from '../social/art'
 import { GIFT } from '../social/gifts'
+import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, type Style } from '../social/charm'
 import { short } from '../lib/num'
 import { ROOM_PRICE, type ProfileInfo, type RoomCard } from './api'
 
@@ -71,8 +72,8 @@ export function ProfilePage({ uid }: { uid: string }) {
     <Page title="Trang cá nhân">
       <div className="mx-auto max-w-md space-y-3">
         <section className="text-center">
-          <span className="mx-auto grid size-[88px] place-items-center rounded-full font-slab text-4xl font-black shadow-[0_0_0_3px_#f3c96a,0_0_0_6px_#4e0912]" style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span>
-          <h2 className="mt-3 font-slab text-2xl font-black text-[#fff2b8]">{p.name}</h2>
+          <span className="mx-auto block w-fit"><Framed frame={(p.style ?? NO_STYLE).frame} size={96}><span className={`grid size-[88px] place-items-center rounded-full font-slab text-4xl font-black ${(p.style ?? NO_STYLE).frame ? '' : 'shadow-[0_0_0_3px_#f3c96a,0_0_0_6px_#4e0912]'}`} style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span></Framed></span>
+          <h2 className="mt-3 flex items-center justify-center gap-1.5 font-slab text-2xl font-black text-[#fff2b8]"><Badge lv={(p.style ?? NO_STYLE).lv} size={22} />{p.name}</h2>
           <p className="text-sm text-muted">Mã số {p.code} · {o ? <span className="text-[#7ee2a8]">● {PAGE_NAME[o.page] ? `đang ở ${PAGE_NAME[o.page]}` : 'đang online'}</span> : 'ngoại tuyến'}</p>
           {!self && me && <div className="mt-3 flex justify-center gap-2">
             {isFriend ? <span className="btn btn-soft pointer-events-none"><Check size={17} /> Bạn bè</span>
@@ -89,6 +90,7 @@ export function ProfilePage({ uid }: { uid: string }) {
         <section className="panel grid grid-cols-3 gap-2 p-3 text-center">
           {[[String(p.friends), 'bạn bè'], [short(p.gifts_in), 'xu quà đã nhận'], [short(p.wagered), 'tổng cược']].map(([v, l]) => <span key={l}><b className="block text-lg text-[#fff2b8]">{v}</b><span className="text-xs text-muted">{l}</span></span>)}
         </section>
+        <CharmCard st={p.style ?? NO_STYLE} self={self} onSaved={(v) => setP({ ...p, style: v })} />
         <GiftWall wall={wall} self={self} />
       </div>
       {gift && <GiftShop to={{ uid: p.uid, name: p.name }} self={self} onClose={() => setGift(false)} />}
@@ -120,6 +122,43 @@ function GiftWall({ wall, self }: { wall: Wall | null; self: boolean }) {
             </span>
             <b className="text-[#7ee2a8]">+{short(Number(r.amount))}</b>
           </li>))}</ul>
+      </>}
+    </section>
+  )
+}
+
+/** Điểm quyến rũ, cấp hiện tại, tiến độ lên cấp sau và Tủ đồ (chỉ chủ trang chọn được). */
+function CharmCard({ st, self, onSaved }: { st: Style; self: boolean; onSaved: (s: Style) => void }) {
+  const [busy, setBusy] = useState(false), lv = st.lv, cur = LEVELS[lv - 1], next = LEVELS[lv]
+  const prog = next ? Math.min(100, ((st.pts - (cur?.at ?? 0)) / (next.at - (cur?.at ?? 0))) * 100) : 100
+  const save = async (v: Partial<Style>) => {
+    setBusy(true)
+    try { onSaved(await rpc<Style>('style_set', { p_frame: v.frame ?? st.frame, p_bubble: v.bubble ?? st.bubble, p_bg: v.bg ?? st.bg })) }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { setBusy(false) }
+  }
+  const pick = (title: string, all: Record<number, { name: string }>, val: number, key: 'frame' | 'bubble' | 'bg', show: (n: number) => ReactNode) => (
+    <div className="mt-3"><b className="text-sm text-[#ffe9c2]">{title}</b>
+      <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={title}>{Object.keys(all).map(Number).map((n) => {
+        const open = n <= lv
+        return <button key={n} role="radio" aria-checked={val === n} disabled={!open || busy} onClick={() => void save({ [key]: n })}
+          className={`flex w-[78px] shrink-0 flex-col items-center gap-1 rounded-2xl p-1.5 text-[10.5px] ${val === n ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] text-[#3a0610]' : 'bg-[#0004]'} ${open ? '' : 'opacity-45'}`}>
+          {show(n)}<span className="leading-tight">{all[n].name}</span><span className={val === n ? 'text-[#a00d24]' : 'text-muted'}>{open ? (val === n ? 'Đang dùng' : 'Đã mở') : `Cấp ${n}`}</span></button>
+      })}</div></div>)
+  return (
+    <section className="panel p-3" aria-labelledby="charm-h">
+      <div className="flex items-baseline justify-between"><h3 id="charm-h" className="font-slab text-lg font-black text-[#f7d36b]">Điểm quyến rũ</h3><b className="text-[#ff9ec4]">{Number(st.pts).toLocaleString('vi-VN')}</b></div>
+      <div className="mt-2 flex items-center gap-2.5">
+        {lv ? <Badge lv={lv} size={34} /> : <span className="grid size-[34px] place-items-center rounded-full bg-[#0005] text-xs text-muted">0</span>}
+        <div className="min-w-0 flex-1"><p className="text-sm font-extrabold">{cur ? `Cấp ${lv} · ${cur.name}` : 'Chưa có huy hiệu'}</p>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#0006]"><div className="h-full rounded-full bg-[linear-gradient(90deg,#ff9ec4,#f3c96a)]" style={{ width: `${prog}%` }} /></div>
+          <p className="mt-0.5 text-xs text-muted">{next ? `Còn ${(next.at - st.pts).toLocaleString('vi-VN')} điểm lên ${next.name}` : 'Đã đạt cấp cao nhất'}</p></div>
+      </div>
+      <p className="mt-2 text-xs text-muted">Mỗi món quà được tặng (kể cả tự tặng) cộng 20% giá quà thành điểm quyến rũ.</p>
+      {self && <>
+        <h4 className="mt-3 font-slab text-base font-black text-[#f7d36b]">Tủ đồ</h4>
+        {pick('Viền avatar', FRAMES, st.frame, 'frame', (n) => <Framed frame={n} size={40}><span className="grid size-9 place-items-center rounded-full bg-[#2a6fd0] font-black">A</span></Framed>)}
+        {pick('Khung chat', BUBBLES, st.bubble, 'bubble', (n) => <span className="grid h-9 w-full place-items-center rounded-lg text-[11px]" style={BUBBLES[n].style}>{BUBBLES[n].icon || 'Aa'}</span>)}
+        {pick('Nền phòng của bạn', ROOM_BG, st.bg, 'bg', (n) => <span className="grid h-9 w-full place-items-center rounded-lg text-xs" style={{ background: ROOM_BG[n].bg || 'radial-gradient(#b31330,#3a0610)' }}>{ROOM_BG[n].deco.split(' ')[1] ?? ''}</span>)}
       </>}
     </section>
   )

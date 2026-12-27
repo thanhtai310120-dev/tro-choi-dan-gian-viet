@@ -1,22 +1,26 @@
-/** Cấp phòng trò chuyện: điểm quyến rũ của mọi món quà tặng trong phòng cộng dồn. Cấp 1 từ 2 tỷ, mỗi cấp sau thêm 50 tỷ, tối đa cấp 10. */
+/** Cấp phòng trò chuyện: điểm quyến rũ của mọi món quà tặng trong phòng cộng dồn. Cấp 1 từ 2 tỷ, tới cấp 10 mỗi cấp thêm 50 tỷ (452 tỷ), từ cấp 11 mỗi cấp thêm 500 tỷ, tối đa cấp 100 (45.452 tỷ). */
 const fmt = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ` : Math.round(n).toLocaleString('vi-VN'))
 
-export const ROOM_MAX = 10
-export const roomNeed = (lv: number) => 2e9 + (lv - 1) * 50e9
-export const roomLv = (p = 0) => (p < 2e9 ? 0 : Math.min(ROOM_MAX, 1 + Math.floor((p - 2e9) / 50e9)))
+export const ROOM_MAX = 100
+export const roomNeed = (lv: number) => (lv <= 10 ? 2e9 + (lv - 1) * 50e9 : 452e9 + (lv - 10) * 500e9)
+export const roomLv = (p = 0) => (p < 2e9 ? 0 : p < 452e9 ? 1 + Math.floor((p - 2e9) / 50e9) : Math.min(ROOM_MAX, 10 + Math.floor((p - 452e9) / 500e9)))
 const C = [['#8a6a4a', '#d8b48a'], ['#5f8a3a', '#b8e07a'], ['#2a8a6a', '#7ee2c4'], ['#2a6ad0', '#8ec2ff'], ['#6a3ad0', '#c4a2ff'],
   ['#b02a8a', '#ff9ae0'], ['#c8102e', '#ff8a8a'], ['#d0701a', '#ffd08a'], ['#b8860b', '#fff2b8'], ['#ff2e63', '#ffd56a']]
-export const ROOM_LV_NAME = ['Mới mở', 'Đồng', 'Bạc', 'Vàng', 'Bạch Kim', 'Kim Cương', 'Tinh Anh', 'Cao Thủ', 'Đại Gia', 'Huyền Thoại', 'Chí Tôn']
+const BAND = ['Thiên Tướng', 'Thiên Vương', 'Thần Tướng', 'Thần Vương', 'Thánh Giả', 'Thánh Vương', 'Đế Giả', 'Đại Đế', 'Vô Thượng']
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+export const ROOM_LV_NAME = ['Mới mở', 'Đồng', 'Bạc', 'Vàng', 'Bạch Kim', 'Kim Cương', 'Tinh Anh', 'Cao Thủ', 'Đại Gia', 'Huyền Thoại', 'Chí Tôn',
+  ...Array.from({ length: 90 }, (_, i) => `${BAND[Math.floor(i / 10)]} ${ROMAN[i % 10]}`)]
 
 /** Huy hiệu cấp phòng: khiên đổi màu theo cấp, cấp càng cao càng nhiều sao. */
 export function RoomBadge({ charm = 0, size = 22 }: { charm?: number; size?: number }) {
   const lv = roomLv(charm)
   if (!lv) return null
-  const [a, b] = C[lv - 1], id = `rb${lv}`
+  const [a, b] = lv <= 10 ? C[lv - 1] : [`hsl(${(lv * 41) % 360} 80% 38%)`, `hsl(${(lv * 41) % 360} 95% 72%)`], id = `rb${lv}`
   return (
-    <svg width={size * 1.6} height={size} viewBox="0 0 48 30" className="inline-block shrink-0 align-middle" role="img" aria-label={`Phòng cấp ${lv}`}>
+    <svg width={size * (lv >= 100 ? 1.9 : 1.6)} height={size} viewBox={lv >= 100 ? "-4 0 56 30" : "0 0 48 30"} className="inline-block shrink-0 align-middle" role="img" aria-label={`Phòng cấp ${lv}`}>
       <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={b} /><stop offset="1" stopColor={a} /></linearGradient></defs>
       <rect x="1" y="3" width="46" height="24" rx="12" fill={`url(#${id})`} stroke={lv >= 8 ? '#fff2b8' : '#0006'} strokeWidth={lv >= 8 ? 2 : 1} />
+      {lv >= 50 && <rect x="-1" y="1" width="50" height="28" rx="14" fill="none" stroke="#fff" strokeWidth="1" strokeDasharray="2 2" />}
       {lv >= 9 && <path d="M14 3l3-4 3 3 4-4 4 4 3-3 3 4Z" fill="#ffd56a" stroke="#8a5a06" strokeWidth=".6" />}
       <text x="24" y="20.5" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff" stroke="#0007" strokeWidth=".6" paintOrder="stroke">Lv {lv}</text>
     </svg>

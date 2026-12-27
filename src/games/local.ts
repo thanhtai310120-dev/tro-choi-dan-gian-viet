@@ -24,18 +24,20 @@ interface Store {
 }
 export const useLocalGame = create<Store>((set, get) => {
   const E = () => engineOf(get().game!)!
-  const fresh = () => { const s = get().state; return get().seats.map((x, i) => ({ ...x, chips: s?.chips[i] ?? x.chips })) }
+  // Chơi một mình: mỗi ván mới lấy lại số xu thật trong ví (ví có thể vừa được tặng hay vừa ăn ở trò khác).
+  const solo = () => get().mode === 'solo' && get().seats.filter((x) => !x.bot).length === 1
+  const fresh = () => { const s = get().state, w = useWallet.getState().xu; return get().seats.map((x, i) => ({ ...x, chips: !x.bot && solo() ? w : s?.chips[i] ?? x.chips })) }
   const follow = (state: BaseState) => {
     const e = E(), a = e.actor(state), humans = state.seats.map((x, i) => (x.bot ? -1 : i)).filter((i) => i >= 0)
     set({ state, viewer: a !== null && humans.includes(a) ? a : humans.includes(get().viewer) ? get().viewer : humans[0] ?? 0 })
     // Chơi một mình với máy: xu của bạn lấy từ ví chung và cộng trừ lại vào ví khi ván xong.
-    if (get().mode === 'solo' && state.over && humans.length === 1) useWallet.getState().settle(`solo-${state.seats[humans[0]].id}-${state.hand}`, state.chips[humans[0]])
+    if (get().mode === 'solo' && state.over && humans.length === 1) useWallet.getState().settle(`solo-${state.seats[humans[0]].id}-${state.hand}`, state.delta[humans[0]] ?? 0)
   }
   return {
     game: null, mode: 'solo', seats: [], settings: {}, state: null, viewer: 0,
     begin: (game, mode, seats, settings) => {
       const e = engineOf(game)!, clean = e.clean(settings), humans = seats.filter((x) => !x.bot)
-      if (mode === 'solo' && humans.length === 1) seats = seats.map((x) => (x.bot ? x : { ...x, chips: walletXu() }))
+      if (mode === 'solo' && humans.length === 1) { seats = seats.map((x) => (x.bot ? x : { ...x, chips: walletXu() })); void useWallet.getState().refresh() }
       set({ game, mode, seats, settings: clean, state: null, viewer: seats.findIndex((x) => !x.bot) })
       follow(e.start(seats, clean, null, Date.now(), cryptoRng))
     },

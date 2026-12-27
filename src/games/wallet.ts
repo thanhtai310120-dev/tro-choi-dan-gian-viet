@@ -15,8 +15,8 @@ interface Wallet {
   xu: number
   /** Đã lấy được số xu thật từ máy chủ chưa. */
   synced: boolean
-  /** Ghi kết quả một ván: xu là số xu sau ván đó. */
-  settle(key: string, xu: number): void
+  /** Ghi kết quả một ván: delta là số xu thắng (dương) hoặc thua (âm) của riêng ván đó. */
+  settle(key: string, delta: number): void
   lixi(): void
   set(xu: number): void
   refresh(): Promise<void>
@@ -25,11 +25,13 @@ interface Wallet {
 export const useWallet = create<Wallet>((set, get) => ({
   xu: read(),
   synced: false,
-  settle: (key, xu) => {
+  settle: (key, d) => {
     if (done.has(key)) return
     done.add(key)
-    const v = Math.max(0, Math.round(xu)), delta = v - get().xu
-    get().set(v)
+    // Chỉ gửi phần thắng thua của ván, không gửi số xu trên bàn: số xu trên bàn có thể đã cũ
+    // (ví vừa được tặng, vừa ăn Đu Quay/Rồng Hổ ở tab khác), gửi nó sẽ ghi đè và làm mất xu.
+    const delta = Math.round(Number(d) || 0)
+    get().set(get().xu + delta)
     if (onlineConfigured && delta) void rpc<number>('wallet_settle', { p_key: key.slice(0, 80), p_delta: delta }).then((n) => get().set(Number(n))).catch(() => get().refresh())
   },
   lixi: () => {

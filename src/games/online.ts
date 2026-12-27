@@ -44,7 +44,7 @@ export const useTable = create<Store>((set, get) => {
     if (cur && s.me.isHost && !cur.me.isHost) toast('Chủ bàn đã rời đi. Giờ bạn là chủ bàn.', 'good')
     set({ snap: s, skew: s.serverNow - Date.now() })
     const v = s.view, i = v ? v.seats.findIndex((x: { id: string }) => x.id === s.me.seatId) : -1
-    if (v && v.over && i >= 0) useWallet.getState().settle(`${s.table.code}-${v.hand}`, v.chips[i])
+    if (v && v.over && i >= 0) useWallet.getState().settle(`${s.table.code}-${v.hand}`, Number(v.delta?.[i] ?? 0))
   }
   const drop = (code?: string) => {
     unwatch?.(); unwatch = null; if (timer !== null) clearInterval(timer); timer = null

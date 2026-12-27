@@ -5,11 +5,16 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { connect } from '../online/backend'
 
-type Sig = { t: 'offer' | 'answer' | 'ice'; from: string; to: string; sdp?: RTCSessionDescriptionInit; cand?: RTCIceCandidateInit }
-const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }]
+type Sig = { t: 'offer' | 'answer' | 'ice' | 'hello'; from: string; to: string; sdp?: RTCSessionDescriptionInit; cand?: RTCIceCandidateInit }
+const STUN: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }]
+
+type Peer = { pc: RTCPeerConnection; audio: HTMLAudioElement; level: () => number; pending: RTCIceCandidateInit[]; at: number }
 
 export class Voice {
-  private peers = new Map<string, { pc: RTCPeerConnection; audio: HTMLAudioElement; level: () => number }>()
+  private peers = new Map<string, Peer>()
+  private ice: RTCIceServer[] = STUN
+  private queue = Promise.resolve()
+  private timer = 0
   private mic: MediaStream | null = null
   private ch: RealtimeChannel | null = null
   private bc: BroadcastChannel | null = null
@@ -21,14 +26,25 @@ export class Voice {
   constructor(me: string, chan: string, onChange: () => void) { this.me = me; this.chan = chan; this.onChange = onChange }
 
   async start() {
+    const hello = () => this.send({ t: 'hello', from: this.me, to: '*' })
     if (import.meta.env.MODE === 'test') {
-      this.bc = new BroadcastChannel(`rv-${this.chan}`); this.bc.onmessage = (e) => void this.recv(e.data as Sig)
+      this.bc = new BroadcastChannel(`rv-${this.chan}`); this.bc.onmessage = (e) => this.enqueue(e.data as Sig); hello()
     } else {
       const c = await connect()
       this.ch = c.channel(`rv-${this.chan}`, { config: { broadcast: { self: false } } })
-      this.ch.on('broadcast', { event: 'sig' }, ({ payload }) => void this.recv(payload as Sig)).subscribe()
+      this.ch.on('broadcast', { event: 'sig' }, ({ payload }) => this.enqueue(payload as Sig)).subscribe((st) => { if (st === 'SUBSCRIBED') hello() })
     }
+    // Ai cần nối mà chưa nối được sau 8 giây thì nối lại (gói tin có thể lạc khi một bên vừa vào kênh).
+    this.timer = window.setInterval(() => {
+      for (const u of this.want) {
+        const p = this.peers.get(u), ok = p && (p.pc.connectionState === 'connected' || Date.now() - p.at < 8000)
+        if (ok) continue
+        if (this.me < u) void this.call(u); else if (!p || Date.now() - p.at > 8000) this.send({ t: 'hello', from: this.me, to: u })
+      }
+    }, 4000)
   }
+  /** Xử lý lần lượt từng gói để thông tin kết nối không tới trước lời mời. */
+  private enqueue(m: Sig) { this.queue = this.queue.then(() => this.recv(m)).catch(() => undefined) }
   private send(m: Sig) { if (this.bc) this.bc.postMessage(m); else void this.ch?.send({ type: 'broadcast', event: 'sig', payload: m }) }
   private meter(stream: MediaStream) {
     try {
@@ -49,17 +65,18 @@ export class Voice {
     for (const u of this.want) if (!this.peers.has(u) && this.me < u) void this.call(u)
   }
   private make(u: string) {
-    const pc = new RTCPeerConnection({ iceServers: ICE })
-    const audio = new Audio(); audio.autoplay = true
+    const pc = new RTCPeerConnection({ iceServers: this.ice })
+    const audio = new Audio(); audio.autoplay = true; audio.setAttribute('playsinline', ''); audio.hidden = true; document.body.appendChild(audio)
     let level = () => 0
     pc.onicecandidate = (e) => { if (e.candidate) this.send({ t: 'ice', from: this.me, to: u, cand: e.candidate.toJSON() }) }
     pc.ontrack = (e) => { const s = e.streams[0] ?? new MediaStream([e.track]); audio.srcObject = s; level = this.meter(s); p.level = () => level(); audio.play().catch(() => { this.blocked = true; this.onChange() }) }
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { this.drop(u); if (this.want.has(u) && this.me < u) setTimeout(() => void this.call(u), 3000) } this.onChange() }
-    const p = { pc, audio, level: () => level() }
+    const p: Peer = { pc, audio, level: () => level(), pending: [], at: Date.now() }
     this.peers.set(u, p)
     return p
   }
   private async call(u: string) {
+    this.drop(u)
     const { pc } = this.make(u)
     const tr = pc.addTransceiver('audio', { direction: 'sendrecv' })
     if (this.mic) await tr.sender.replaceTrack(this.mic.getAudioTracks()[0])
@@ -67,22 +84,33 @@ export class Voice {
     this.send({ t: 'offer', from: this.me, to: u, sdp: pc.localDescription!.toJSON() })
   }
   private async recv(m: Sig) {
-    if (m.to !== this.me) return
+    if (m.to !== this.me && !(m.t === 'hello' && m.to === '*')) return
     try {
-      if (m.t === 'offer') {
+      if (m.t === 'hello') {
+        // Người kia vừa vào kênh hoặc chưa nối được: bên có mã nhỏ hơn gọi lại.
+        if (this.want.has(m.from) && this.me < m.from && this.peers.get(m.from)?.pc.connectionState !== 'connected') await this.call(m.from)
+      } else if (m.t === 'offer') {
         if (!this.want.has(m.from)) this.want.add(m.from)
         this.drop(m.from)
         const { pc } = this.make(m.from)
         await pc.setRemoteDescription(m.sdp!)
+        await this.flush(m.from)
         const tr = pc.getTransceivers()[0]
         if (tr) { tr.direction = 'sendrecv'; if (this.mic) await tr.sender.replaceTrack(this.mic.getAudioTracks()[0]) }
         await pc.setLocalDescription(await pc.createAnswer())
         this.send({ t: 'answer', from: this.me, to: m.from, sdp: pc.localDescription!.toJSON() })
-      } else if (m.t === 'answer') await this.peers.get(m.from)?.pc.setRemoteDescription(m.sdp!)
-      else if (m.t === 'ice' && m.cand) await this.peers.get(m.from)?.pc.addIceCandidate(m.cand)
+      } else if (m.t === 'answer') {
+        const p = this.peers.get(m.from)
+        if (p && p.pc.signalingState === 'have-local-offer') { await p.pc.setRemoteDescription(m.sdp!); await this.flush(m.from) }
+      } else if (m.t === 'ice' && m.cand) {
+        const p = this.peers.get(m.from)
+        if (!p) return
+        if (p.pc.remoteDescription) await p.pc.addIceCandidate(m.cand).catch(() => undefined); else p.pending.push(m.cand)
+      }
     } catch { /* bỏ qua gói lỗi */ }
   }
-  private drop(u: string) { const p = this.peers.get(u); if (!p) return; p.pc.close(); p.audio.srcObject = null; this.peers.delete(u) }
+  private async flush(u: string) { const p = this.peers.get(u); if (!p) return; const list = p.pending.splice(0); for (const c of list) await p.pc.addIceCandidate(c).catch(() => undefined) }
+  private drop(u: string) { const p = this.peers.get(u); if (!p) return; p.pc.close(); p.audio.srcObject = null; p.audio.remove(); this.peers.delete(u) }
 
   /** Bật/tắt mic. Trả về false nếu người dùng không cho phép mic. */
   async setMic(on: boolean) {
@@ -98,5 +126,5 @@ export class Voice {
   /** Mở tiếng lại khi trình duyệt chặn tự phát (cần một lần bấm). */
   unblock() { this.blocked = false; void this.ctx?.resume(); for (const p of this.peers.values()) void p.audio.play().catch(() => undefined) }
   connected() { return [...this.peers.values()].filter((p) => p.pc.connectionState === 'connected').length }
-  stop() { void this.setMic(false); for (const u of [...this.peers.keys()]) this.drop(u); void this.ch?.unsubscribe(); this.bc?.close(); void this.ctx?.close() }
+  stop() { clearInterval(this.timer); void this.setMic(false); for (const u of [...this.peers.keys()]) this.drop(u); void this.ch?.unsubscribe(); this.bc?.close(); void this.ctx?.close() }
 }

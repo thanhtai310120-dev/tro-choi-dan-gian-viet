@@ -188,6 +188,18 @@ const uuid = () => crypto.randomUUID()
   const notAdmin = await call(db, `select public.admin_overview('dq')`)
   ok(/NOT_ADMIN/.test(notAdmin.err ?? ''), 'người thường không vào được trang quản trị')
   const ad = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, 'bưởi', 'Bưởi')`, [ad]); await asUser(db, ad)
+  // Cấp xu theo mã số (chỉ quản trị viên).
+  const rc = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, $2, 'Nhận cấp')`, [rc, 'nhancap' + Date.now() % 100000]); await asUser(db, rc); await q(`select public.wallet_get()`)
+  const rcode = (await q(`select code from public.profiles where id = $1`, [rc]))[0].code
+  ok(/NOT_ADMIN/.test((await call(db, `select public.admin_grant($1, $2, 1000)`, [uuid(), rcode])).err ?? ''), 'người thường không tự cấp xu được')
+  await asUser(db, ad)
+  const gid = uuid()
+  const g1 = (await q(`select public.admin_grant($1, $2, 100000000, 'thử') r`, [gid, rcode]))[0].r
+  await q(`select public.admin_grant($1, $2, 100000000, 'thử')`, [gid, rcode])
+  ok(g1.xu === 100001000 && Number((await q(`select xu from public.wallets where user_id = $1`, [rc]))[0].xu) === 100001000, 'quản trị viên cấp 100 triệu xu theo mã số, bấm lại cùng lượt không cấp hai lần')
+  const gl = (await q(`select public.admin_grants() r`))[0].r
+  ok(gl[0].code === rcode && Number(gl[0].amount) === 100000000 && gl[0].note === 'thử', 'lịch sử cấp xu có tên, mã, số xu, ghi chú')
+  ok(/GIFT_NO_USER/.test((await call(db, `select public.admin_grant($1, '000000', 10)`, [uuid()])).err ?? ''), 'mã số sai thì không cấp')
   const ov = (await q(`select public.admin_overview('dq') o`))[0].o
   ok(ov.bets >= 2 && ov.config.game === 'dq', 'quản trị viên Tài xem được thống kê'); if (!(ov.bets >= 2)) console.log(JSON.stringify(ov).slice(0, 300))
   const badCfg = await call(db, `select public.admin_set_config('dq', true, '{100}', 15, 9, $1, 0)`, [{ ...old, slots: old.slots.map((x, i) => ({ ...x, p: i === 0 ? x.p + 1 : x.p })) }])

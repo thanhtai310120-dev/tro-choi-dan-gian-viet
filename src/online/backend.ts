@@ -40,7 +40,7 @@ const MESSAGES: Record<string, string> = {
   BAD_TIME: 'Thời gian đặt cược 3–120 giây, thời gian xem kết quả 3–60 giây.', BAD_JACKPOT: 'Cấu hình Jackpot chưa hợp lệ.', LIXI_WAIT: 'Lì xì mỗi 10 phút một lần, đợi chút nhé.',
   SETTLE_LIMIT: 'Ván này ghi quá giới hạn xu cho phép.',
   GIFT_NEED_ACCOUNT: 'Đăng nhập bằng tài khoản mới tặng xu được.', GIFT_NO_USER: 'Không có tài khoản nào tên đăng nhập như vậy.', GIFT_SELF: 'Không tặng cho chính mình được.',
-  GIFT_AMOUNT: 'Mỗi lần tặng từ 1 đến 10.000.000 xu.', GIFT_DAY_LIMIT: 'Mỗi ngày tặng tối đa 50.000.000 xu. Mai tặng tiếp nhé.', BAD_GIFT: 'Lần tặng này không hợp lệ, thử lại nhé.', NO_GAME: 'Không tìm thấy trò này.',
+  GIFT_AMOUNT: 'Mỗi lần tặng từ 1 đến 10.000.000 xu.', GIFT_DAY_LIMIT: 'Mỗi ngày tặng tối đa 50.000.000 xu. Mai tặng tiếp nhé.', BAD_GIFT: 'Lần tặng này không hợp lệ, thử lại nhé.', GRANT_AMOUNT: 'Mỗi lần cấp từ 1 đến 1.000.000.000 xu.', NO_GAME: 'Không tìm thấy trò này.',
   NOT_CONFIGURED: 'Bản này chưa nối máy chủ online.', NETWORK: 'Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.',
 }
 export class OnlineError extends Error { code: string; constructor(code: string) { super(MESSAGES[code] ?? `Máy chủ báo lỗi: ${code}`); this.code = code } }

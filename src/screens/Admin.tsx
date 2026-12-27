@@ -10,6 +10,7 @@ import { MonArt } from '../games/rounds/art'
 import { RH_NAME } from '../games/rounds/RongHo'
 import { TX_NAME } from '../games/rounds/TaiXiu'
 import type { DQSlot, DQTray } from '../games/rounds/api'
+import { GrantPanel } from './AdminGrant'
 
 type Game = 'dq' | 'rh' | 'tx'
 interface Config { game: Game; enabled: boolean; bets: number[]; bet_secs: number; show_secs: number; jackpot: number; payload: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number } }
@@ -67,6 +68,7 @@ function Panel() {
   return (
     <Page title="Quản trị" wide>
       <div className="mx-auto max-w-5xl space-y-4">
+        <GrantPanel />
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-60 flex-1"><Segmented label="Trò chơi" value={game} onChange={setGame} options={[{ v: 'dq', t: 'Đu Quay' }, { v: 'rh', t: 'Rồng Hổ' }, { v: 'tx', t: 'Tài Xỉu' }]} /></div>
           <button className="btn btn-soft btn-sm" onClick={() => void load()}><RefreshCw size={16} /> Tải lại</button>

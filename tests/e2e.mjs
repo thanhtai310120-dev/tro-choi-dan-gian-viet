@@ -243,6 +243,18 @@ await section('minigames', async () => {
   }
   await a.goto(BASE + '#admin'); await a.waitForSelector('text=Tổng xu đã cược', { timeout: 15000 })
   ok(true, 'tài khoản Tài mở được trang quản trị')
+  // Cấp xu theo mã số.
+  const rid = (await db.query(`insert into auth.users default values returning id`)).rows[0].id
+  const rname = 'Nhận ' + Date.now() % 100000
+  const rcode = (await db.query(`insert into public.profiles (id, username, display_name) values ($1, $2, $3) returning code`, [rid, rname.toLowerCase(), rname])).rows[0].code
+  await db.query(`insert into public.wallets (user_id, xu) values ($1, 1000) on conflict do nothing`, [rid])
+  await a.fill('input[placeholder="469284"]', rcode); await a.waitForSelector(`text=Người nhận: ${rname}`, { timeout: 8000 })
+  await a.click('section[aria-labelledby="grant-h"] button:has-text("100M")'); await a.fill('input[placeholder^="Ví dụ: thưởng"]', 'thưởng thử')
+  await a.locator('section[aria-labelledby="grant-h"]').screenshot({ path: '/tmp/cap-xu.png' })
+  await a.click('button:has-text("Cấp 100.000.000 xu")'); await a.click('button:has-text("Cấp luôn")')
+  await a.waitForSelector('text=Đã cấp 100.000.000 xu', { timeout: 10000 })
+  const rxu = Number((await db.query(`select xu from public.wallets where user_id = $1`, [rid])).rows[0].xu)
+  ok(rxu === 100001000 && await a.isVisible('text=thưởng thử'), `cấp 100 triệu xu theo mã số (ví còn ${rxu})`)
   await a.locator('table input[type=number]').nth(1).fill('20')
   ok(await a.isDisabled('button:has-text("Lưu")') && await a.isVisible('text=Tổng xác suất 101%'), 'tổng xác suất khác 100% thì nút Lưu bị khoá')
   await a.locator('table input[type=number]').nth(1).fill('19')

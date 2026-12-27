@@ -127,35 +127,33 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
   )
 }
 
+/** Số gọn cho thẻ hẹp: 341,5M · 98,4K · 1,2 tỉ. */
+const compact = (n: number) => { const f = (v: number) => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('vi-VN'); return n >= 1e9 ? `${f(n / 1e9)} tỉ` : n >= 1e6 ? `${f(n / 1e6)}M` : n >= 1e3 ? `${f(n / 1e3)}K` : String(Math.round(n)) }
 const hms = (sec: number) => { const t = Math.max(0, Math.floor(sec)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((v) => String(v).padStart(2, '0')).join(':') }
 const MEDAL = ['bg-[linear-gradient(#fff2b8,#e0a42c)] text-[#5a0a12]', 'bg-[linear-gradient(#ffffff,#b9c2cc)] text-[#2a3440]', 'bg-[linear-gradient(#f6c28f,#b0652c)] text-[#3a1606]']
 const avatarColor = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]
 
 /** Hũ Jackpot và Top đặt cược 12 giờ: mỗi người một dòng, cộng xu đã cược (không tính thắng thua), kèm phần hũ dự kiến. */
 function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string; name: string }[]; now: number }) {
-  const [all, setAll] = useState(false)
   const myId = useAccount((s) => s.profile?.id)
   const on = new Set(online.map((o) => o.uid))
   const total = Number(st.win_total ?? 0), pot = Number(st.jackpot ?? 0), start = st.win_s ?? 0, end = st.win_e ?? 0
   const list = (st.bettors ?? []).map((b) => ({ ...b, amount: Number(b.amount), pct: total ? Number(b.amount) / total * 100 : 0, share: total ? Math.floor(pot * Number(b.amount) / total) : 0 }))
-  const shown = all ? list : list.slice(0, 5), meAt = myId ? list.findIndex((b) => b.uid === myId) : -1
   const last = st.last_jp, mineJp = st.my_jp && st.my_jp.window_s === last?.window_s ? Number(st.my_jp.xu) : 0
   const elapsed = end > start ? Math.min(1, Math.max(0, (now / 1000 - start) / (end - start))) : 0
-  const row = (b: typeof list[number], i: number) => {
+  const card = (b: typeof list[number], i: number) => {
     const mine = b.uid === myId
     return (
-      <li key={b.uid} className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ${mine ? 'bg-[#f7d36b1f] shadow-[inset_0_0_0_1.5px_#f3c96a]' : i < 3 ? 'bg-[#00000040]' : 'bg-[#00000026]'}`}>
-        <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${i < 3 ? MEDAL[i] : 'bg-[#2a0308] text-[#f3c96a] shadow-[inset_0_0_0_1px_#b8862f]'}`}>{i + 1}</span>
-        <span className="relative grid size-8 shrink-0 place-items-center rounded-full text-sm font-black shadow-[0_0_0_1.5px_#b8862f]" style={{ background: avatarColor(b.name) }}>
+      <li key={b.uid} className={`relative flex w-[80px] shrink-0 snap-start flex-col items-center rounded-2xl px-1.5 pt-3 pb-2 text-center ${mine ? 'bg-[#f7d36b24] shadow-[inset_0_0_0_1.5px_#f3c96a]' : i < 3 ? 'bg-[#00000047] shadow-[inset_0_0_0_1px_#b8862f66]' : 'bg-[#00000029]'}`}>
+        <span className={`absolute top-1 left-1 grid size-5 place-items-center rounded-full text-[10px] font-black ${i < 3 ? MEDAL[i] : 'bg-[#2a0308] text-[#f3c96a] shadow-[inset_0_0_0_1px_#b8862f]'}`}>{i + 1}</span>
+        <span className="relative grid size-9 place-items-center rounded-full font-black shadow-[0_0_0_2px_#b8862f]" style={{ background: avatarColor(b.name) }}>
           {b.name.slice(0, 1).toUpperCase()}
-          {on.has(b.uid) && <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-[#3fd17f] shadow-[0_0_0_2px_#4e0912]" title="Đang online" />}
+          {on.has(b.uid) && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-[#3fd17f] shadow-[0_0_0_2px_#4e0912]" title="Đang online" />}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-1.5"><b className="truncate text-[13px]">{b.name}</b>{mine && <span className="shrink-0 text-[10px] font-bold text-[#f3c96a]">bạn</span>}</span>
-          <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(3, b.pct)}%` }} /></span>
-          <span className="mt-0.5 block text-[10.5px] font-semibold text-[#7ee2a8]">{b.pct >= 10 ? Math.round(b.pct) : b.pct.toFixed(1).replace('.', ',')}% hũ · +{fmt(b.share)} xu</span>
-        </span>
-        <span className="w-[6.6rem] shrink-0 text-right leading-tight"><b className="block text-[13px] tabular-nums text-[#fff2b8]">{fmt(b.amount)}</b><span className="text-[10px] text-muted">xu cược</span></span>
+        <b className="mt-1 w-full truncate text-[12px] leading-tight">{mine ? 'Bạn' : b.name}</b>
+        <b className="text-[13px] leading-tight tabular-nums text-[#fff2b8]" title={`${fmt(b.amount)} xu cược`}>{compact(b.amount)}</b>
+        <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(4, b.pct)}%` }} /></span>
+        <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={`Dự kiến nhận ${fmt(b.share)} xu từ hũ`}>hũ +{compact(b.share)}</span>
       </li>
     )
   }
@@ -166,11 +164,9 @@ function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string
         {end ? <span className="text-[11px] font-bold text-[#f3c96a]">Chia hũ {clock(end)} · còn <span className="font-mono tabular-nums">{hms(end - now / 1000)}</span></span> : null}
       </div>
       <span className="mx-0.5 mb-2 block h-1 overflow-hidden rounded-full bg-[#00000059]" aria-hidden><span className="block h-full bg-[#f3c96a]" style={{ width: `${elapsed * 100}%` }} /></span>
-      <ol className="space-y-1" aria-label="Top đặt cược 12 giờ">
-        {list.length ? shown.map(row) : <li className="rounded-xl bg-[#00000026] px-3 py-3 text-center text-xs text-muted">Từ {clock(start)} chưa ai đặt cược. Đặt cược để được chia hũ lúc {clock(end)}.</li>}
-        {!all && meAt >= 5 && row(list[meAt], meAt)}
+      <ol className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Top đặt cược 12 giờ">
+        {list.length ? list.map(card) : <li className="w-full rounded-xl bg-[#00000026] px-3 py-3 text-center text-xs text-muted">Từ {clock(start)} chưa ai đặt cược. Đặt cược để được chia hũ lúc {clock(end)}.</li>}
       </ol>
-      {list.length > 5 && <button className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-[#f3c96a]" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem cả ${list.length} người`}</button>}
       <p className="mt-1.5 px-0.5 text-[11px] text-muted">{list.length} người đã cược {fmt(total)} xu. Hết giờ, cả hũ chia cho mọi người đã cược từ {clock(start)} theo tỉ lệ tổng xu cược, không tính thắng thua.</p>
       {last && Number(last.pot) > 0 ? (
         <p className="mt-1.5 rounded-lg bg-[#00000033] px-2.5 py-1.5 text-[11px]">

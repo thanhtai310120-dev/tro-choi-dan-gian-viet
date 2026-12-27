@@ -13,7 +13,7 @@ import type { DQSlot, DQTray } from '../games/rounds/api'
 import { GrantPanel } from './AdminGrant'
 
 type Game = 'dq' | 'rh' | 'tx'
-interface Config { game: Game; enabled: boolean; bets: number[]; bet_secs: number; show_secs: number; jackpot: number; payload: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number } }
+interface Config { game: Game; enabled: boolean; bets: number[]; admin_bets?: number[]; bet_secs: number; show_secs: number; jackpot: number; payload: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number } }
 interface Overview { config: Config; rounds: number; bets: number; wagered: number; paid: number; players: number; today_bets: number; today_wagered: number; freq: Record<string, number> }
 interface GiftRow { id: string; from_user: string; from_name: string; to_user: string; to_name: string; amount: number; t: number }
 interface Tx { id: string; created_at: string; start_s: number; name: string; username: string | null; user_id: string; choice: string; amount: number; payout: number | null }
@@ -44,7 +44,7 @@ function Panel() {
     if (!cfg) return
     setBusy(true)
     try {
-      const o = await rpc<Overview>('admin_set_config', { p_game: game, p_enabled: cfg.enabled, p_bets: cfg.bets, p_bet_secs: cfg.bet_secs, p_show_secs: cfg.show_secs, p_payload: cfg.payload, p_jackpot: cfg.jackpot })
+      const o = await rpc<Overview>('admin_set_config', { p_game: game, p_enabled: cfg.enabled, p_bets: cfg.bets, p_bet_secs: cfg.bet_secs, p_show_secs: cfg.show_secs, p_payload: cfg.payload, p_jackpot: cfg.jackpot, p_admin_bets: cfg.admin_bets ?? [] })
       setOv(o); setCfg(structuredClone(o.config)); toast('Đã lưu cấu hình.', 'good')
     } catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { setBusy(false) }
   }
@@ -88,7 +88,8 @@ function Panel() {
               <button className="btn btn-gold btn-sm" disabled={busy || (game === 'dq' && total !== 10000)} onClick={() => void save()}><Save size={16} /> Lưu</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-4">
-              <label className="text-sm font-extrabold sm:col-span-2">Mức cược (xu, cách nhau dấu phẩy)<input className="field mt-1" value={cfg.bets.join(', ')} onChange={(e) => setCfg({ ...cfg, bets: e.target.value.split(/[,\s]+/).map(Number).filter((n) => n > 0) })} /></label>
+              <BetsField label="Mức cược cho mọi người" hint="Tối đa 8 mức" v={cfg.bets} set={(bets) => setCfg({ ...cfg, bets })} />
+              <BetsField label="Mức cược chỉ admin dùng được" hint="Người chơi khác không thấy, tối đa 6 mức" v={cfg.admin_bets ?? []} set={(admin_bets) => setCfg({ ...cfg, admin_bets })} />
               <label className="text-sm font-extrabold">Giây đặt cược<input type="number" className="field mt-1" value={cfg.bet_secs} onChange={(e) => setCfg({ ...cfg, bet_secs: Number(e.target.value) })} /></label>
               <label className="text-sm font-extrabold">Giây xem kết quả<input type="number" className="field mt-1" value={cfg.show_secs} onChange={(e) => setCfg({ ...cfg, show_secs: Number(e.target.value) })} /></label>
               <label className="text-sm font-extrabold">Hũ Jackpot hiện có<input type="number" className="field mt-1" value={cfg.jackpot} onChange={(e) => setCfg({ ...cfg, jackpot: Number(e.target.value) })} /></label>
@@ -154,4 +155,19 @@ function AddSlot({ slots, onAdd }: { slots: DQSlot[]; onAdd: (k: string) => void
   const free = ALL.filter((k) => !slots.some((s) => s.k === k))
   if (!free.length) return null
   return <div className="flex flex-wrap items-center gap-2 text-sm"><span className="text-muted">Thêm lại ô:</span>{free.map((k) => <button key={k} className="btn btn-soft btn-sm" onClick={() => onAdd(k)}><MonArt k={k} size={20} />{k}</button>)}</div>
+}
+
+/** Ô nhập mức cược: gõ số cách nhau dấu phẩy, nhận cả kiểu viết tắt 50M, 5B; hiện lại dạng gọn để dễ đọc. */
+const parseAmt = (t: string) => { const m = t.trim().toUpperCase().replace(/\./g, '').match(/^(\d+(?:[,]\d+)?)([KMB]?)$/); if (!m) return 0; const n = Number(m[1].replace(',', '.')); return Math.round(n * ({ K: 1e3, M: 1e6, B: 1e9 } as Record<string, number>)[m[2]] || n) }
+const shortAmt = (n: number) => (n >= 1e9 && n % 1e8 === 0 ? `${n / 1e9}B` : n >= 1e6 && n % 1e5 === 0 ? `${n / 1e6}M` : n >= 1e3 && n % 100 === 0 ? `${n / 1e3}K` : String(n))
+function BetsField({ label, hint, v, set }: { label: string; hint: string; v: number[]; set: (x: number[]) => void }) {
+  const [text, setText] = useState(v.map(shortAmt).join(' '))
+  const key = v.join(',')
+  // Cấu hình tải xong hoặc đổi trò thì hiện lại đúng mức cược đang lưu (không ghi đè lúc đang gõ).
+  useEffect(() => { if (text.split(/[\s;]+/).map(parseAmt).filter((n) => n > 0).join(',') !== key) setText(key ? key.split(',').map((x) => shortAmt(Number(x))).join(' ') : '') }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <label className="text-sm font-extrabold sm:col-span-2">{label} <span className="font-normal text-muted">({hint}; ví dụ: 50M 100M 1B)</span>
+      <input className="field mt-1" value={text} onChange={(e) => { setText(e.target.value); set(e.target.value.split(/[\s;]+/).map(parseAmt).filter((n) => n > 0)) }} />
+    </label>
+  )
 }

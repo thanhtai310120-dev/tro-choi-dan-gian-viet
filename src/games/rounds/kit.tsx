@@ -161,23 +161,17 @@ function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string
   }
   return (
     <div>
-      <div className="flex items-end justify-between gap-3 rounded-2xl bg-[radial-gradient(120%_140%_at_0%_0%,#5a0a12,#2a0308)] px-3 py-2.5 shadow-[inset_0_0_0_1.5px_#b8862f]">
-        <span className="min-w-0 leading-tight"><span className="font-slab text-xs font-black text-[#f7d36b]">Hũ Jackpot</span>
-          <b className="block truncate text-[26px] font-black tabular-nums text-[#fff2b8] [text-shadow:0_2px_0_#0007]">{fmt(pot)}</b></span>
-        {end ? <span className="shrink-0 text-right leading-tight"><span className="text-[11px] font-bold text-[#f3c96a]">Chia lúc {clock(end)}</span>
-          <b className="block font-mono text-lg tabular-nums text-[#fff2b8]">{hms(end - now / 1000)}</b></span> : null}
-      </div>
-      <span className="mx-1 mt-1.5 block h-1 overflow-hidden rounded-full bg-[#00000059]" aria-hidden><span className="block h-full bg-[#f3c96a]" style={{ width: `${elapsed * 100}%` }} /></span>
-      <div className="mt-2.5 mb-1.5 flex items-baseline justify-between gap-2 px-0.5">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 px-0.5">
         <b className="text-sm text-[#f7d36b]">Top đặt cược 12 giờ</b>
-        <span className="text-[11px] text-muted">{list.length} người · {fmt(total)} xu</span>
+        {end ? <span className="text-[11px] font-bold text-[#f3c96a]">Chia hũ {clock(end)} · còn <span className="font-mono tabular-nums">{hms(end - now / 1000)}</span></span> : null}
       </div>
+      <span className="mx-0.5 mb-2 block h-1 overflow-hidden rounded-full bg-[#00000059]" aria-hidden><span className="block h-full bg-[#f3c96a]" style={{ width: `${elapsed * 100}%` }} /></span>
       <ol className="space-y-1" aria-label="Top đặt cược 12 giờ">
         {list.length ? shown.map(row) : <li className="rounded-xl bg-[#00000026] px-3 py-3 text-center text-xs text-muted">Từ {clock(start)} chưa ai đặt cược. Đặt cược để được chia hũ lúc {clock(end)}.</li>}
         {!all && meAt >= 5 && row(list[meAt], meAt)}
       </ol>
       {list.length > 5 && <button className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-[#f3c96a]" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem cả ${list.length} người`}</button>}
-      <p className="mt-1.5 px-0.5 text-[11px] text-muted">Hết giờ, cả hũ chia cho mọi người đã cược từ {clock(start)} theo tỉ lệ tổng xu cược, không tính thắng thua.</p>
+      <p className="mt-1.5 px-0.5 text-[11px] text-muted">{list.length} người đã cược {fmt(total)} xu. Hết giờ, cả hũ chia cho mọi người đã cược từ {clock(start)} theo tỉ lệ tổng xu cược, không tính thắng thua.</p>
       {last && Number(last.pot) > 0 ? (
         <p className="mt-1.5 rounded-lg bg-[#00000033] px-2.5 py-1.5 text-[11px]">
           Lần chia trước ({clock(last.window_s)}–{clock(last.window_s + 43200)}): <b className="text-[#f3c96a]">{fmt(Number(last.pot))} xu</b> cho {last.players} người

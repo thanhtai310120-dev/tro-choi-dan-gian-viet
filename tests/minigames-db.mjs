@@ -324,7 +324,7 @@ console.log('Bạn bè và quà')
   ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.floor(500000 * x / 100), 0),
     `mỗi món nổ một tỉ lệ riêng, không trùng nhau (${g.pcts.join(', ')}%), tổng xu đúng bằng cộng từng món`)
   const cat = (await q(`select count(*)::int n, min(price)::bigint lo, max(price)::bigint hi from mg.gift_items`))[0]
-  ok(cat.n === 117 && Number(cat.lo) === 10000 && Number(cat.hi) === 200000000000, '100 món quà thường và 17 quà VIP (tới 200 tỷ)')
+  ok(cat.n === 197 && Number(cat.lo) === 10000 && Number(cat.hi) === 2000000000000, '100 món quà thường và 97 quà VIP (tới 2.000 tỷ)')
   const avgK = async (k) => Number((await q(`select avg(x)::float a from (select unnest(mg.gift_pcts(1, $1)) x from generate_series(1, 3000)) z`, [k]))[0].a)
   const a1 = await avgK(0), a5 = await avgK(3)
   const mid = Number((await q(`select avg((x between 50 and 99)::int)::float m from (select unnest(mg.gift_pcts(1, 3)) x from generate_series(1, 3000)) z`))[0].m)
@@ -336,12 +336,12 @@ console.log('Bạn bè và quà')
   const cb = (await q(`select public.profile_get($1) r`, [b]))[0].r.style, ca = (await q(`select public.profile_get($1) r`, [a]))[0].r.style
   ok(Number(cb.pts) === 500000 && cb.lv === 0, `người nhận 5 Pháo hoa được 500.000 điểm quyến rũ, cấp ${cb.lv}`)
   ok(Number(ca.pts) === 2000000 && ca.lv === 0, `tự tặng Hũ thần tài cũng được 2.000.000 điểm, cấp ${ca.lv}`)
-  await q(`update mg.charm set points = 3400000000 where user_id = $1`, [a])
-  ok((await q(`select public.profile_get($1) r`, [a]))[0].r.style.lv === 16, '3,4 tỷ điểm là cấp 16 (Ngọc Bích I) trong 50 cấp')
-  ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(6, 0, 0)`)).err ?? ''), 'chưa đủ cấp 26 thì không đeo được viền Kim Long')
+  await q(`update mg.charm set points = 110000000000 where user_id = $1`, [a])
+  ok((await q(`select public.profile_get($1) r`, [a]))[0].r.style.lv === 31, '110 tỷ điểm là cấp 31 trong 100 cấp')
+  ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(6, 0, 0)`)).err ?? ''), 'chưa đủ cấp 51 thì không đeo được viền Kim Long')
   const ss = (await q(`select public.style_set(4, 2, 0) r`))[0].r
-  ok(ss.frame === 4 && ss.bubble === 2, 'cấp 16 đeo được viền Ngọc Bích và khung chat Hoa Đào')
-  ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(4, 5, 0)`)).err ?? ''), 'khung chat Hổ Phách cần cấp 21')
+  ok(ss.frame === 4 && ss.bubble === 2, 'cấp 31 đeo được viền Ngọc Bích và khung chat Hoa Đào')
+  ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(4, 5, 0)`)).err ?? ''), 'khung chat Hổ Phách cần cấp 41')
   const wa = (await q(`select public.gift_wall($1) r`, [a]))[0].r, wb = (await q(`select public.gift_wall($1) r`, [b]))[0].r
   ok(wa.items.length === 1 && wa.items[0].item === 'thantai' && wa.recent[0].self, 'tường quà của mình có món tự tặng')
   ok(wb.items[0].item === 'phao' && Number(wb.items[0].n) === 5 && wb.recent[0].name === 'An', 'tường quà người nhận có 5 Pháo hoa của An')
@@ -358,6 +358,8 @@ console.log('Bạn bè và quà')
   const vs = (await q(`select public.style_set(102, 102, 0) r`))[0].r
   ok(vs.frame === 102 && vs.bubble === 102 && vs.vip === 2, 'VIP 2 đeo được viền và khung chat Lưu Ly')
   ok(/VIP_NEED/.test((await call(db, `select public.send_gift($1, $2, 'vip4', 1)`, [uuid(), a])).err ?? ''), 'VIP 2 chưa tặng được quà VIP 4')
+  ok(Number((await q(`select mg.vip_price(21) a, mg.vip_price(100) b`))[0].a) === 105000000000 && Number((await q(`select mg.vip_price(100) b`))[0].b) === 895000000000, 'VIP 21 giá 105 tỷ, VIP 100 giá 895 tỷ')
+  ok((await q(`select mg.charm_lv(200000000000000000) l`))[0].l === 100, '200.000 tỷ điểm là cấp 100')
   await q(`insert into mg.vip (user_id, level) values ($1, 4) on conflict (user_id) do update set level = 4`, [a]); await q(`update public.wallets set xu = 100000000 where user_id = $1`, [a])
   const v4 = (await q(`select public.send_gift($1, $2, 'vip4', 1) r`, [uuid(), a]))[0].r
   ok(v4.paid === 100000000 && v4.pct >= 1, `VIP 4 tặng được ${'Ấn Tín Kim Bài'}, nổ ${v4.pct}%`)

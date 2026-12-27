@@ -79,4 +79,11 @@ const VIP_SOUND: Record<number, () => void> = {
   19: () => { run(0, PENTA.slice(0, 9), .12, .6, .18, 'triangle'); gong(1.15, 82, 3) },
   20: () => { gong(0, 73, 3.6); drum(.1, .8); drum(.4, .6); run(.5, [523, 659, 784, 1047], .12, .6, .18, 'sawtooth'); [523, 659, 784, 1047, 1319].forEach((f) => tone('fx', f, 1.1, 1.8, .12, 'sawtooth')); [2093, 2637, 3136].forEach((f, i) => bell(1.3 + i * .15, f, 1.4, .12)) },
 }
-export const vipSound = (n: number) => when('fx', () => VIP_SOUND[n]?.())
+export const vipSound = (n: number) => when('fx', () => {
+  if (n <= 20) { VIP_SOUND[n]?.(); return }
+  VIP_SOUND[4 + ((n * 7) % 17)]?.()
+  // Cấp càng cao thêm hồi chuông và hợp âm riêng theo cấp.
+  const base = 262 * 2 ** (((n * 5) % 12) / 12)
+  ;[1, 1.25, 1.5, 2].forEach((m, i) => bell(1.6 + i * .12, base * m * 2, 1.4, .12))
+  if (n >= 50) gong(2.2, 65 + (n % 10) * 3, 3)
+})

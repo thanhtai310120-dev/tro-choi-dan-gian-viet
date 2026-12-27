@@ -6,7 +6,7 @@ import type { Style } from '../social/charm'
 
 export interface Seat { seat: number; uid: string; name: string; mic: boolean }
 export interface Person { uid: string; name: string; muted: boolean }
-export interface Msg { id: number; uid: string | null; name: string; kind: 'text' | 'gift' | 'system'; body: string; t: number; meta?: { enter?: string; lv?: number; item: ItemKey; qty: number; pct: number; pcts?: number[]; amount: number; paid: number; to: string; to_name: string } | null }
+export interface Msg { id: number; uid: string | null; name: string; kind: 'text' | 'gift' | 'system'; body: string; t: number; meta?: { enter?: string; lv?: number; vip?: number; item: ItemKey; qty: number; pct: number; pcts?: number[]; amount: number; paid: number; to: string; to_name: string } | null }
 export interface RoomInfo { id: string; name: string; notice: string; color: string; owner: string; owner_name: string; locked: boolean; locked_seats: number[]; bg?: number }
 export interface RoomState { room: RoomInfo; me: { uid: string; owner: boolean; muted: boolean }; chan: string; seats: Seat[]; people: Person[]; banned: { uid: string; name: string }[] | null; messages: Msg[]; styles?: Record<string, Style> }
 type Poll = RoomState | { need_join: true; locked: boolean; banned: boolean } | { kicked: true; banned: boolean }

@@ -11,7 +11,7 @@ import { GiftShop } from '../social/GiftShop'
 import { ItemArt } from '../social/art'
 import { GIFT } from '../social/gifts'
 import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, forgetStyle, needText, unlocked, useStyles, type Style } from '../social/charm'
-import { VIP_GIFTS, VIP_NAME, VipArt, VipTag, vipPrice } from '../social/vip'
+import { VIP_GIFTS, VIP_MAX, VIP_NAME, VIP_SETS, VipArt, VipTag, vipPrice } from '../social/vip'
 import { priceLabel } from '../social/gifts'
 import { short } from '../lib/num'
 import { ROOM_PRICE, type ProfileInfo, type RoomCard } from './api'
@@ -95,6 +95,7 @@ export function ProfilePage({ uid }: { uid: string }) {
           <button className="rounded-xl hover:bg-[#0003]" onClick={() => setSheet('vip')} aria-label="Xem VIP"><b className="block text-lg text-[#fff2b8]">{(p.style ?? NO_STYLE).vip ? `VIP ${(p.style ?? NO_STYLE).vip}` : '—'}</b><span className="text-xs text-muted">{(p.style ?? NO_STYLE).vip ? VIP_NAME[(p.style ?? NO_STYLE).vip!] : self ? 'Mua VIP ›' : 'chưa có VIP'}{(p.style ?? NO_STYLE).vip && self ? ' ›' : ''}</span></button>
         </section>
         <CharmCard st={p.style ?? NO_STYLE} self={self} onSaved={(v) => setP({ ...p, style: v })} />
+        <GuardTop uid={p.uid} self={self} />
         <GiftWall wall={wall} self={self} />
       </div>
       {gift && <GiftShop to={{ uid: p.uid, name: p.name }} self={self} onClose={() => setGift(false)} />}
@@ -192,11 +193,13 @@ const vipPerks = (n: number) => {
   if (n === 1) a.push('Nền phòng Hoàng Cung Đêm Hội')
   if (n === 2) a.push('Viền avatar và viền khung chat Lưu Ly')
   if (n === 3) a.push('Khung chat Hoàng Bào')
-  if (n >= 4) a.push(`Quà độc quyền ${VIP_GIFTS[n - 4].name} (${priceLabel(VIP_GIFTS[n - 4].price)})`)
-  if (n >= 10) a.push(`Viền avatar và khung chat ${VIP_NAME[n]}`)
+  const g = VIP_GIFTS.find((x) => x.n === n)
+  if (g) a.push(`Quà độc quyền ${g.name} (${priceLabel(g.price)})`)
+  if (n >= 10 && n <= 20) a.push(`Viền avatar và khung chat ${VIP_NAME[n]}`)
+  if (n >= 30 && n % 10 === 0) a.push(`Bộ ${VIP_SETS[n]}: viền avatar, khung chat, nền phòng và hiệu ứng vào phòng`)
   return a
 }
-/** Bảng VIP 1–20: giá, quyền lợi, mua (trả đủ giá cấp mua, chỉ mua cấp cao hơn cấp đang có). */
+/** Bảng VIP 1–100: giá, quyền lợi, mua (trả đủ giá cấp mua, chỉ mua cấp cao hơn cấp đang có). */
 function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean; onClose: () => void; onBought: (v: number) => void }) {
   const xu = useWallet((w) => w.xu), [ask, setAsk] = useState<number | null>(null), [busy, setBusy] = useState(false)
   const cost = (n: number) => vipPrice(n) - (cur ? vipPrice(cur) : 0)
@@ -208,7 +211,7 @@ function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean
   return (
     <Modal title="VIP" onClose={onClose}>
       <p className="mt-2 text-sm text-muted">{self ? `Bạn đang ${cur ? `VIP ${cur} · ${VIP_NAME[cur]}` : 'chưa có VIP'}. Lên cấp cao hơn chỉ cần bù phần chênh lệch giá. VIP giữ mãi và có mọi quyền lợi các cấp dưới.` : 'Bảng quyền lợi VIP.'}</p>
-      <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5">{Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+      <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5">{Array.from({ length: VIP_MAX }, (_, i) => i + 1).map((n) => (
         <li key={n} className={`flex items-center gap-2.5 rounded-2xl p-2 ${n <= cur ? 'bg-[#f3c96a22] shadow-[inset_0_0_0_1px_#f3c96a]' : 'bg-[#0003]'}`}>
           {n >= 4 ? <VipArt k={`vip${n}`} size={46} /> : <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[linear-gradient(#fff2b8,#e0a42c)] text-2xl">{['', '🏯', '🔷', '👑'][n]}</span>}
           <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><VipTag n={n} /><b className="truncate text-sm">{VIP_NAME[n]}</b></span>
@@ -225,5 +228,32 @@ function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean
             <button className="btn btn-gold flex-1" disabled={busy || xu < cost(ask)} onClick={() => void buy(ask)}>{xu < cost(ask) ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua ngay'}</button></div>
         </div></div>}
     </Modal>
+  )
+}
+
+interface Guard { uid: string; name: string; pts: number; xu: number; n: number; style: Style }
+const MEDAL = ['linear-gradient(#fff7cf,#e0a42c)', 'linear-gradient(#ffffff,#a9b4c6)', 'linear-gradient(#ffd9b0,#b8682f)']
+/** Top điểm bảo vệ: người tặng quà cho chủ trang nhiều nhất (điểm = điểm quyến rũ họ mang lại, 20% giá quà). */
+function GuardTop({ uid, self }: { uid: string; self: boolean }) {
+  const [list, setList] = useState<Guard[] | null>(null), [all, setAll] = useState(false)
+  const load = useCallback(() => void rpc<Guard[]>('gift_guard', { p_uid: uid }).then(setList).catch(() => setList([])), [uid])
+  useEffect(() => { load(); const f = () => setTimeout(load, 700); addEventListener('gift-received', f); return () => removeEventListener('gift-received', f) }, [load])
+  if (!list) return null
+  const shown = all ? list : list.slice(0, 5)
+  return (
+    <section className="panel p-3" aria-labelledby="guard-h">
+      <div className="flex items-baseline justify-between"><h3 id="guard-h" className="font-slab text-lg font-black text-[#f7d36b]">Top điểm bảo vệ</h3><span className="text-xs text-muted">{list.length} người</span></div>
+      {!list.length ? <p className="mt-2 text-sm text-muted">{self ? 'Chưa có ai tặng quà cho bạn. Người tặng nhiều nhất sẽ đứng đầu ở đây.' : 'Chưa có ai tặng quà. Hãy là người bảo vệ đầu tiên!'}</p> : <>
+        <ol className="mt-2 space-y-1.5">{shown.map((g, i) => (
+          <li key={g.uid}><button className={`flex w-full items-center gap-2.5 rounded-2xl p-2 text-left ${i < 3 ? 'bg-[linear-gradient(90deg,#f3c96a26,#0000)] shadow-[inset_0_0_0_1px_#f3c96a66]' : 'bg-[#0003]'}`} onClick={() => go('u', g.uid)}>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-black text-[#4e0912]" style={{ background: MEDAL[i] ?? '#2a0308', color: i < 3 ? '#4e0912' : '#f3c96a', boxShadow: i < 3 ? '0 2px 0 #0006' : 'inset 0 0 0 1px #b8862f' }}>{i === 0 ? '👑' : i + 1}</span>
+            <Framed frame={g.style?.frame ?? 0} size={i === 0 ? 46 : 40}><span className={`grid ${i === 0 ? 'size-10' : 'size-9'} place-items-center rounded-full font-black`} style={{ background: color(g.name) }}>{g.name.slice(0, 1).toUpperCase()}</span></Framed>
+            <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1"><b className="truncate">{g.name}</b><VipTag n={g.style?.vip ?? 0} small /><Badge lv={g.style?.lv ?? 0} size={13} /></span>
+              <span className="text-xs text-muted">{Number(g.n).toLocaleString('vi-VN')} món quà · {short(Number(g.xu))} xu</span></span>
+            <span className="text-right leading-tight"><b className="block text-[#ff9ec4]">{short(Number(g.pts))}</b><span className="text-[10.5px] text-muted">điểm bảo vệ</span></span>
+          </button></li>))}</ol>
+        {list.length > 5 && <button className="btn btn-soft btn-sm mt-2 w-full" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem tất cả ${list.length} người`}</button>}
+      </>}
+    </section>
   )
 }

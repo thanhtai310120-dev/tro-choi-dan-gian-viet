@@ -4,24 +4,29 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { rpc } from '../online/backend'
-import { BUBBLE, FRAME_NAME, VIP1_BG, frameSvg } from './vip'
+import { BUBBLE, FRAME_NAME, VIP1_BG, VIP_BG, frameSvg } from './vip'
 
 export interface Style { pts: number; lv: number; vip?: number; frame: number; bubble: number; bg: number }
 export const NO_STYLE: Style = { pts: 0, lv: 0, vip: 0, frame: 0, bubble: 0, bg: 0 }
 /** Món đã mở chưa: mã < 100 theo cấp quyến rũ, mã 100 + n theo VIP n. */
-/** Đồ quyến rũ (mã 2–10) mở ở cấp đầu của bậc tương ứng: mã × 5 − 4. */
-export const charmNeed = (code: number) => code * 5 - 4
+/** Đồ quyến rũ (mã 2–10) mở ở cấp mã × 10 − 9. */
+export const charmNeed = (code: number) => code * 10 - 9
 export const unlocked = (code: number, st: Style) => code === 0 || (code >= 100 ? (st.vip ?? 0) >= code - 100 : st.lv >= charmNeed(code))
 export const needText = (code: number) => (code >= 100 ? `VIP ${code - 100}` : `Cấp ${charmNeed(code)}`)
 
-/** 50 cấp: cấp 1 từ 200 triệu điểm, mỗi cấp hơn cấp trước khoảng 21%, cấp 50 là 2.000 tỷ điểm. 10 bậc, mỗi bậc 5 cấp (I–V). */
-const AT = [200e6, 240e6, 290e6, 350e6, 420e6, 510e6, 620e6, 750e6, 900e6, 1.1e9, 1.3e9, 1.6e9, 1.9e9, 2.3e9, 2.8e9, 3.4e9, 4e9, 4.9e9, 5.9e9, 7.1e9, 8.6e9, 10e9, 13e9, 15e9, 18e9, 22e9, 27e9, 32e9, 39e9, 47e9, 56e9, 68e9, 82e9, 99e9, 120e9, 140e9, 170e9, 210e9, 250e9, 310e9, 370e9, 440e9, 540e9, 650e9, 780e9, 940e9, 1.1e12, 1.4e12, 1.7e12, 2e12]
+/** 100 cấp: cấp 1 từ 200 triệu điểm, mỗi cấp hơn cấp trước khoảng 23%, cấp 100 là 200.000 tỷ điểm. 20 bậc, mỗi bậc 5 cấp (I–V). */
+const AT = [200000000, 250000000, 300000000, 370000000, 460000000, 570000000, 700000000, 870000000, 1100000000, 1300000000, 1600000000, 2000000000, 2500000000, 3000000000, 3700000000, 4600000000, 5700000000, 7000000000, 8700000000, 11000000000, 13000000000, 16000000000, 20000000000, 25000000000, 30000000000, 37000000000, 46000000000, 57000000000, 70000000000, 87000000000, 110000000000, 130000000000, 160000000000, 200000000000, 250000000000, 300000000000, 370000000000, 460000000000, 570000000000, 700000000000, 870000000000, 1100000000000, 1300000000000, 1600000000000, 2000000000000, 2500000000000, 3000000000000, 3700000000000, 4600000000000, 5700000000000, 7000000000000, 8700000000000, 11000000000000, 13000000000000, 16000000000000, 20000000000000, 25000000000000, 30000000000000, 37000000000000, 46000000000000, 57000000000000, 70000000000000, 87000000000000, 110000000000000, 130000000000000, 160000000000000, 200000000000000, 250000000000000, 300000000000000, 370000000000000, 460000000000000, 570000000000000, 700000000000000, 870000000000000, 1100000000000000, 1300000000000000, 1600000000000000, 2000000000000000, 2500000000000000, 3000000000000000, 3700000000000000, 4600000000000000, 5700000000000000, 7000000000000000, 8700000000000000, 11000000000000000, 13000000000000000, 16000000000000000, 20000000000000000, 25000000000000000, 30000000000000000, 37000000000000000, 46000000000000000, 57000000000000000, 70000000000000000, 87000000000000000, 110000000000000000, 130000000000000000, 160000000000000000, 200000000000000000]
 export const TIERS = [
   { name: 'Mầm Xuân', a: '#d9f2c4', b: '#4e8a3a', c: '#2a5a1a' }, { name: 'Hoa Đào', a: '#ffe0ea', b: '#e0668f', c: '#8a1f45' },
   { name: 'Hoa Mai', a: '#fff4c2', b: '#e0a42c', c: '#7a4a06' }, { name: 'Ngọc Bích', a: '#d6fff0', b: '#18a07a', c: '#06473a' },
   { name: 'Hổ Phách', a: '#ffe2b8', b: '#d0661c', c: '#5a2404' }, { name: 'Kim Long', a: '#fff7cf', b: '#e8b032', c: '#6e3f06' },
   { name: 'Phượng Hoàng', a: '#ffd6c8', b: '#e8322e', c: '#5a0410' }, { name: 'Kỳ Lân', a: '#ece2ff', b: '#8b4fe0', c: '#2a0a5a' },
   { name: 'Thiên Hậu', a: '#e0f6ff', b: '#2a7fe0', c: '#06204a' }, { name: 'Thần Thoại', a: '#ffffff', b: '#ff2e63', c: '#2a0430' },
+  { name: 'Tinh Tú', a: '#e6ecff', b: '#4a5cff', c: '#0a0a3a' }, { name: 'Nhật Nguyệt', a: '#fff3d6', b: '#ff9a3c', c: '#3a1a06' },
+  { name: 'Băng Ngọc', a: '#f0fbff', b: '#5fc8f0', c: '#063a5a' }, { name: 'Hỏa Phụng', a: '#ffe6cc', b: '#ff4d00', c: '#4a0a00' },
+  { name: 'Lôi Thần', a: '#f2e6ff', b: '#9b4dff', c: '#1a0640' }, { name: 'Cửu Thiên', a: '#fffbe8', b: '#f0c040', c: '#5a4006' },
+  { name: 'Vạn Thọ', a: '#ffe8f0', b: '#d6246e', c: '#40061e' }, { name: 'Hỗn Nguyên', a: '#e8fff4', b: '#00b48a', c: '#002a1e' },
+  { name: 'Thái Cực', a: '#ffffff', b: '#30343c', c: '#000000' }, { name: 'Vô Cực Chí Tôn', a: '#ffffff', b: '#ff2e63', c: '#14031f' },
 ]
 const ROMAN = ['I', 'II', 'III', 'IV', 'V']
 export const LEVELS = AT.map((at, i) => ({ at, name: `${TIERS[Math.floor(i / 5)].name} ${ROMAN[i % 5]}`, a: TIERS[Math.floor(i / 5)].a, b: TIERS[Math.floor(i / 5)].b }))
@@ -34,6 +39,7 @@ export const ROOM_BG: Record<number, { name: string; bg: string; deco: string }>
   6: { name: 'Sân Đình', bg: 'radial-gradient(60% 30% at 50% 100%,#e0a42c44,#0000),linear-gradient(#6a0c18,#2a0408)', deco: '🏮 🏮 🏮' },
   8: { name: 'Cung Trăng', bg: 'radial-gradient(circle 44px at 82% 9%,#fff8d6,#f3d77a 80%,#0000 84%),linear-gradient(#0a1440,#1c0a3a 70%,#2a0a30)', deco: '✨ 🐇 ✨' },
   101: VIP1_BG,
+  ...VIP_BG,
   10: { name: 'Thiên Cung', bg: 'radial-gradient(80% 40% at 50% 105%,#ffd56a77,#0000),linear-gradient(#2a0a52,#6b2fa0 60%,#8d3fc8)', deco: '☁️ ⛩️ ☁️' },
 }
 
@@ -52,7 +58,7 @@ const BADGE_SHAPE = [
 ]
 export function Badge({ lv, size = 18 }: { lv: number; size?: number }) {
   if (lv < 1) return null
-  const i = Math.min(50, lv) - 1, t = Math.floor(i / 5), sub = i % 5, T = TIERS[t], id = `cb${lv}`
+  const i = Math.min(100, lv) - 1, t = Math.floor(i / 5), sub = i % 5, T = TIERS[t], id = `cb${lv}`, hi = t >= 10, rb = t === 9 || t === 19
   const pips = Array.from({ length: sub + 1 }, (_, k) => 20 + (k - sub / 2) * 5.2)
   return (
     <svg width={size} height={size * 1.15} viewBox="-6 -8 52 60" className={`inline-block shrink-0 align-[-0.25em] ${t >= 7 ? 'charm-shine' : ''}`} role="img" aria-label={`Quyến rũ cấp ${lv}: ${LEVELS[i].name}`}>
@@ -60,15 +66,16 @@ export function Badge({ lv, size = 18 }: { lv: number; size?: number }) {
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={T.a} /><stop offset=".55" stopColor={T.b} /><stop offset="1" stopColor={T.c} /></linearGradient>
         <linearGradient id={`${id}r`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff7cf" /><stop offset=".5" stopColor="#e0a42c" /><stop offset="1" stopColor="#7a4a06" /></linearGradient>
-        {t === 9 && <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ff2e63" /><stop offset=".25" stopColor="#ffd56a" /><stop offset=".5" stopColor="#7ee2a8" /><stop offset=".75" stopColor="#6fb6ff" /><stop offset="1" stopColor="#d78bff" /></linearGradient>}
+        {rb && <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ff2e63" /><stop offset=".25" stopColor="#ffd56a" /><stop offset=".5" stopColor="#7ee2a8" /><stop offset=".75" stopColor="#6fb6ff" /><stop offset="1" stopColor="#d78bff" /></linearGradient>}
       </defs>
-      {t >= 8 && <circle cx="20" cy="22" r="25" fill="none" stroke={t === 9 ? `url(#${id}h)` : T.b} strokeWidth="2.4" strokeDasharray="3 3" opacity=".9" className="charm-spin" style={{ transformOrigin: '20px 22px' }} />}
-      {t >= 5 && [0, 1].map((m) => <path key={m} d="M4 18c-6-2-9 3-10 8 4-1 6 0 8 2-3 1-4 3-4 6 4-2 7-2 9 0" fill={T.a} stroke={T.c} strokeWidth=".8" transform={m ? 'translate(40 0) scale(-1 1)' : undefined} />)}
-      <path d={BADGE_SHAPE[t]} fill={`url(#${id}g)`} stroke={t >= 2 ? `url(#${id}r)` : T.c} strokeWidth={t >= 2 ? 2.6 : 1.8} strokeLinejoin="round" />
-      <path d={BADGE_SHAPE[t]} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth=".8" transform="translate(20 22) scale(.8) translate(-20 -22)" />
-      {t >= 3 && <circle cx="20" cy="8" r="2.6" fill={T.a} stroke="#fff" strokeWidth=".8" />}
-      {t >= 7 && <path d="M12 -5l3 4 5-6 5 6 3-4-1 7H13Z" fill="#ffd56a" stroke="#7a4a06" strokeWidth=".6" />}
-      <text x="20" y="27" textAnchor="middle" fontSize={lv >= 10 ? 13 : 15} fontWeight="900" fontFamily="Georgia,serif" fill="#fff" stroke={T.c} strokeWidth="2" paintOrder="stroke">{lv}</text>
+      {hi && <path d={BADGE_SHAPE[(t + 3) % 10]} fill={T.c} stroke={rb ? `url(#${id}h)` : T.a} strokeWidth="1.6" transform="translate(20 22) scale(1.3) translate(-20 -22)" opacity=".85" />}
+      {(t % 10) >= 8 && <circle cx="20" cy="22" r="25" fill="none" stroke={rb ? `url(#${id}h)` : T.b} strokeWidth="2.4" strokeDasharray="3 3" opacity=".9" className="charm-spin" style={{ transformOrigin: '20px 22px' }} />}
+      {((t % 10) >= 5 || hi) && [0, 1].map((m) => <path key={m} d="M4 18c-6-2-9 3-10 8 4-1 6 0 8 2-3 1-4 3-4 6 4-2 7-2 9 0" fill={T.a} stroke={T.c} strokeWidth=".8" transform={m ? 'translate(40 0) scale(-1 1)' : undefined} />)}
+      <path d={BADGE_SHAPE[t % 10]} fill={`url(#${id}g)`} stroke={t >= 2 ? `url(#${id}r)` : T.c} strokeWidth={t >= 2 ? 2.6 : 1.8} strokeLinejoin="round" />
+      <path d={BADGE_SHAPE[t % 10]} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth=".8" transform="translate(20 22) scale(.8) translate(-20 -22)" />
+      {(t >= 3) && <circle cx="20" cy="8" r="2.6" fill={T.a} stroke="#fff" strokeWidth=".8" />}
+      {((t % 10) >= 7 || hi) && <path d="M12 -5l3 4 5-6 5 6 3-4-1 7H13Z" fill="#ffd56a" stroke="#7a4a06" strokeWidth=".6" />}
+      <text x="20" y="27" textAnchor="middle" fontSize={lv >= 100 ? 10.5 : lv >= 10 ? 13 : 15} fontWeight="900" fontFamily="Georgia,serif" fill="#fff" stroke={T.c} strokeWidth="2" paintOrder="stroke">{lv}</text>
       {pips.map((x, k) => <circle key={k} cx={x} cy="37" r="1.9" fill={t >= 6 ? '#fff2b8' : T.a} stroke={T.c} strokeWidth=".6" />)}
     </svg>
   )

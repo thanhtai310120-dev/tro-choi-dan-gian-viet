@@ -92,14 +92,20 @@ export function runVipFx(root, k, amount, qty, done) {
   const finale = () => {
     rays.style.opacity = 1; ban.style.opacity = 1; ban.style.transform = 'none'
     ring(L); later(220, () => ring('#fff')); later(440, () => ring(M))
-    const shells = 6 + Math.round(n / 2); for (let i = 0; i < shells; i++) later(300 + i * 230, shell)
-    rain('coin', 60 + n * 6, 3600); rain(THEME_P[n], 40 + n * 2, 3600, [L, M, '#fff'])
+    const shells = 6 + Math.round(Math.min(n, 30) / 2); for (let i = 0; i < shells; i++) later(300 + i * 230, shell)
+    rain('coin', 60 + Math.min(n, 30) * 5, 3600); rain(THEME_P[n] ?? ['drop', 'star', 'confetti', 'spark', 'shard', 'coin', 'bead', 'petal', 'bubble', 'feather', 'cloud', 'slash'][(n * 5) % 12], 40 + Math.min(n, 40) * 2, 3600, [L, M, '#fff'])
     if (n >= 15) rain('confetti', 80, 3000, COLS)
+    // Cấp càng cao, màn kết càng nhiều lớp.
+    if (n >= 30) for (let i = 0; i < Math.floor(n / 20); i++) later(700 + i * 260, () => ring(COLS[i % 7], .012))
+    if (n >= 50) for (let i = 0; i < 90; i++) { const a = i * .4, r = i * 1.4; P({ vx: Math.cos(a) * r / 30, vy: Math.sin(a) * r / 30, c: COLS[i % 7], s: R(1.6, 3), dec: .008, dr: .99 }) }
+    if (n >= 70) for (let i = 0; i < 7; i++) P({ x: W * (i + .5) / 7, y: H, t: 'pillar', s: 12, c: COLS[i], dec: .004 })
+    if (n >= 90) for (let i = 0; i < 6; i++) later(1500 + i * 200, shell)
     later(500, () => { amt.classList.add('on'); qb?.classList.add('on') })
   }
   // Nếu màn mở đầu gặp lỗi thì vẫn hiện quà và màn kết, không bao giờ đứng hình.
   const safeFinale = () => { try { finale() } catch { amt.classList.add('on') } }
-  if (reduce) { heroAt(CX, CY); safeFinale() } else { try { INTRO[n](() => { heroAt(CX, CY); safeFinale() }) } catch { heroAt(CX, CY); safeFinale() } }
-  later((reduce ? 3000 : 2000) + 6000 + n * 60, done)
+  const ik = n <= 20 ? n : 4 + ((n * 7) % 17)
+  if (reduce) { heroAt(CX, CY); safeFinale() } else { try { INTRO[ik](() => { heroAt(CX, CY); safeFinale() }) } catch { heroAt(CX, CY); safeFinale() } }
+  later((reduce ? 3000 : 2000) + 6000 + Math.min(n, 40) * 60, done)
   return () => { alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); parts = []; root.style.transform = '' }
 }

@@ -11,7 +11,7 @@ import { useBurst, useFriends } from '../social/store'
 import { GiftPicker, LUCK_NOTE } from '../social/GiftPicker'
 import { ItemArt } from '../social/art'
 import { Badge, BUBBLES, Framed, LEVELS, NO_STYLE, ROOM_BG } from '../social/charm'
-import { VipTag } from '../social/vip'
+import { VipTag, VIP_SETS } from '../social/vip'
 import { useRoom, type Msg, type Person, type RoomState } from './api'
 import { Voice } from './voice'
 
@@ -116,7 +116,7 @@ function Room({ id }: { id: string }) {
       <div className="mt-2.5 flex gap-1.5 px-3">{(Object.keys(GAMES) as GameKey[]).map((k) => <button key={k} className="btn btn-soft btn-sm min-h-9 flex-1 !px-1 text-xs" onClick={() => setGame(k)}>{k === 'tx' ? '🎲' : k === 'rh' ? '🐉' : '🎡'} {GAMES[k][0]}</button>)}</div>
 
       <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2 text-[13px]" aria-live="polite" aria-label="Tin nhắn">
-        {msgs.map((m) => m.kind === 'system' ? (m.meta?.enter ? <p key={m.id} className="charm-enter rounded-full py-1 text-center text-xs font-extrabold text-[#fff2b8]">✨ <Badge lv={m.meta.lv ?? 45} size={14} /> {LEVELS[(m.meta.lv ?? 45) - 1]?.name} {m.body} ✨</p> : <p key={m.id} className="text-center text-[11px] text-muted">{m.body}</p>)
+        {msgs.map((m) => m.kind === 'system' ? (m.meta?.enter ? <p key={m.id} className="charm-enter rounded-full py-1 text-center text-xs font-extrabold text-[#fff2b8]">✨ {(m.meta.vip ?? 0) >= 30 && <><VipTag n={m.meta.vip!} small /> {VIP_SETS[Math.floor(m.meta.vip! / 10) * 10]} </>}{(m.meta.lv ?? 0) >= 90 && <><Badge lv={m.meta.lv!} size={14} /> {LEVELS[m.meta.lv! - 1]?.name} </>}{m.body} ✨</p> : <p key={m.id} className="text-center text-[11px] text-muted">{m.body}</p>)
           : m.kind === 'gift' && m.meta ? <div key={m.id} className="flex w-fit max-w-[95%] items-start gap-1.5 rounded-xl bg-[linear-gradient(90deg,#e0a42c55,#0000)] px-2.5 py-1 text-[#fff2b8]"><ItemArt k={m.meta.item} size={24} /><span className="min-w-0"><span>{m.body} → <b className="text-[#7ee2a8]">+{fmt(m.meta.amount)} xu</b></span></span></div>
           : <p key={m.id} className={`w-fit max-w-[92%] rounded-xl px-2.5 py-1 [overflow-wrap:anywhere] ${BUBBLES[sty(m.uid).bubble]?.cls ?? ''}`} style={BUBBLES[sty(m.uid).bubble]?.style ?? BUBBLES[0].style}>{BUBBLES[sty(m.uid).bubble]?.icon && <span className="mr-1">{BUBBLES[sty(m.uid).bubble].icon}</span>}<VipTag n={sty(m.uid).vip ?? 0} small /> <Badge lv={sty(m.uid).lv} size={13} /> <button className="font-bold text-[#f3c96a]" onClick={() => m.uid && setWho({ uid: m.uid, name: m.name, muted: false })}>{m.name}:</button> {m.body}</p>)}
         <div ref={chatEnd} />

@@ -5,7 +5,7 @@
 import type { CSSProperties } from 'react'
 
 export const VIP_MAX = 200
-export const vipPrice = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + 10e9 * (n - 20) : 895e9 + 50e9 * (n - 100))
+export const vipPrice = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + Math.round((n - 20) * 1905 / 80) * 1e9 : 2000e9 + 50e9 * (n - 100))
 export const VIP_NAME: Record<number, string> = {
   1: 'Đồng Hành', 2: 'Lưu Ly', 3: 'Hoàng Bào', 4: 'Kim Bài', 5: 'Thất Tinh', 6: 'Ngự Giá', 7: 'Khải Hoàn', 8: 'Bảo Tháp', 9: 'Bồng Lai',
   10: 'Hoàng Kim', 11: 'Bạch Ngọc', 12: 'Hồng Liên', 13: 'Thanh Long', 14: 'Bạch Hổ', 15: 'Chu Tước', 16: 'Huyền Vũ', 17: 'Lân Ngọc', 18: 'Kim Phụng', 19: 'Cửu Long', 20: 'Chí Tôn',

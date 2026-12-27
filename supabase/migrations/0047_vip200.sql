@@ -1,11 +1,11 @@
--- 0047: VIP 1–200 (từ VIP 101 mỗi cấp thêm 50 tỷ, VIP 200 là 5.895 tỷ). Quà độc quyền VIP 101–200 (2.080 tỷ – 10.000 tỷ),
+-- 0047: VIP 1–200: VIP 1–20 như cũ; VIP 21–100 tăng đều tới 2.000 tỷ (mỗi cấp khoảng 24 tỷ); VIP 101–200 mỗi cấp thêm 50 tỷ, VIP 200 là 7.000 tỷ. Quà độc quyền VIP 101–200 (2.080 tỷ – 10.000 tỷ),
 -- mỗi 10 cấp (110…200) một bộ viền, khung chat, nền phòng (mã 210–300). Quyến rũ 200 cấp (cấp 200 = 5.000.000 tỷ điểm).
 
 alter table mg.vip drop constraint if exists vip_level_check;
 alter table mg.vip add constraint vip_level_check check (level between 1 and 200);
 create or replace function mg.vip_price(n int) returns bigint language sql immutable set search_path = '' as $$
   select case when n = 1 then 1000000000::bigint when n <= 20 then 5000000000::bigint * (n - 1)
-    when n <= 100 then 95000000000::bigint + 10000000000::bigint * (n - 20) else 895000000000::bigint + 50000000000::bigint * (n - 100) end
+    when n <= 100 then 95000000000::bigint + round((n - 20) * 1905 / 80.0)::bigint * 1000000000 else 2000000000000::bigint + 50000000000::bigint * (n - 100) end
 $$;
 create or replace function public.vip_buy(p_level int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me public.profiles := mg.me_profile(); cur int; bal bigint;

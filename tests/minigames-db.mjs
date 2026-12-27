@@ -358,9 +358,9 @@ console.log('Bạn bè và quà')
   const vs = (await q(`select public.style_set(102, 102, 0) r`))[0].r
   ok(vs.frame === 102 && vs.bubble === 102 && vs.vip === 2, 'VIP 2 đeo được viền và khung chat Lưu Ly')
   ok(/VIP_NEED/.test((await call(db, `select public.send_gift($1, $2, 'vip4', 1)`, [uuid(), a])).err ?? ''), 'VIP 2 chưa tặng được quà VIP 4')
-  ok(Number((await q(`select mg.vip_price(21) a, mg.vip_price(100) b`))[0].a) === 105000000000 && Number((await q(`select mg.vip_price(100) b`))[0].b) === 895000000000, 'VIP 21 giá 105 tỷ, VIP 100 giá 895 tỷ')
+  ok(Number((await q(`select mg.vip_price(21) a, mg.vip_price(100) b`))[0].a) === 119000000000 && Number((await q(`select mg.vip_price(100) b`))[0].b) === 2000000000000, 'VIP 21 giá 119 tỷ, VIP 100 giá 2.000 tỷ')
   ok((await q(`select mg.charm_lv(200000000000000000) l`))[0].l === 100, '200.000 tỷ điểm là cấp 100')
-  ok(Number((await q(`select mg.vip_price(200) v`))[0].v) === 5895000000000 && (await q(`select mg.charm_lv(5000000000000000000) l`))[0].l === 200, 'VIP 200 giá 5.895 tỷ, 5.000.000 tỷ điểm là quyến rũ cấp 200')
+  ok(Number((await q(`select mg.vip_price(200) v`))[0].v) === 7000000000000 && (await q(`select mg.charm_lv(5000000000000000000) l`))[0].l === 200, 'VIP 200 giá 7.000 tỷ, 5.000.000 tỷ điểm là quyến rũ cấp 200')
   await q(`insert into mg.vip (user_id, level) values ($1, 4) on conflict (user_id) do update set level = 4`, [a]); await q(`update public.wallets set xu = 100000000 where user_id = $1`, [a])
   const v4 = (await q(`select public.send_gift($1, $2, 'vip4', 1) r`, [uuid(), a]))[0].r
   ok(v4.paid === 100000000 && v4.pct >= 1, `VIP 4 tặng được ${'Ấn Tín Kim Bài'}, nổ ${v4.pct}%`)

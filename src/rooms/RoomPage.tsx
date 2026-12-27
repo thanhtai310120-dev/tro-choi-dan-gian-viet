@@ -14,6 +14,7 @@ import { Badge, BUBBLES, Framed, LEVELS, NO_STYLE, ROOM_BG } from '../social/cha
 import { VipTag, VIP_SETS } from '../social/vip'
 import { useRoom, type Msg, type Person, type RoomState } from './api'
 import { Voice } from './voice'
+import { RoomBadge, RoomProgress } from './level'
 
 const TaiXiu = lazy(() => import('../games/rounds/TaiXiu').then((m) => ({ default: m.TaiXiu })))
 const RongHo = lazy(() => import('../games/rounds/RongHo').then((m) => ({ default: m.RongHo })))
@@ -104,11 +105,12 @@ function Room({ id }: { id: string }) {
       {!!r.bg && ROOM_BG[r.bg] && <div className="pointer-events-none absolute inset-x-6 top-[84px] flex justify-between text-2xl opacity-70" aria-hidden><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span></div>}
       <header className="flex items-center gap-2 px-3 pt-3">
         <button className="icon-btn" aria-label="Rời phòng" onClick={() => go('home')}><ChevronLeft size={20} /></button>
-        <div className="min-w-0 flex-1 leading-tight"><h1 className="title-gold truncate text-[19px]">{r.name}</h1>
+        <div className="min-w-0 flex-1 leading-tight"><h1 className="title-gold flex items-center gap-1.5 text-[19px]"><span className="truncate">{r.name}</span><RoomBadge charm={r.charm} size={20} /></h1>
           <button className="text-xs text-muted" onClick={() => setSheet('people')}>{r.locked && '🔒 '}Chủ phòng {r.owner_name} · <Users size={12} className="inline" /> {st.people.length} người</button></div>
         <button className="icon-btn" aria-label="Người trong phòng" onClick={() => setSheet('people')}><Users size={18} /></button>
         <button className="icon-btn" aria-label="Tuỳ chọn phòng" onClick={() => setSheet('menu')}><MoreHorizontal size={19} /></button>
       </header>
+      <div className="mx-3 mt-1.5"><RoomProgress charm={r.charm} /></div>
       {r.notice && <p className="mx-3 mt-2 truncate rounded-xl bg-[#0004] px-3 py-1 text-xs text-[#ffe9c2]">📢 {r.notice}</p>}
       <div className="flex justify-center pt-2">{seatEl(0)}</div>
       <div className="grid grid-cols-4 gap-x-1 gap-y-2.5 px-3 pt-2">{[1, 2, 3, 4, 5, 6, 7, 8].map(seatEl)}</div>

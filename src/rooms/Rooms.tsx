@@ -1,4 +1,5 @@
 /** Trang chủ: danh sách phòng trò chuyện đang mở và nút mua phòng. Trang cá nhân của mỗi người. */
+import { RoomBadge } from './level'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Lock, Gift, UserPlus, Check, DoorOpen } from 'lucide-react'
 import { Modal, Page } from '../components/ui'
@@ -30,7 +31,7 @@ export function RoomsSection() {
         <ul className="space-y-2">{(rooms ?? []).slice(0, 8).map((r) => (
           <li key={r.id}><button onClick={() => go('cr', r.id)} className="flex w-full items-center gap-3 rounded-[18px] bg-[#0004] p-2.5 text-left shadow-[inset_0_0_0_1px_#b8862f66] transition hover:bg-[#0006]">
             <span className="grid size-14 shrink-0 place-items-center rounded-[14px] font-slab text-2xl font-black text-[#fff2b8]" style={{ background: `linear-gradient(135deg, ${r.color}, color-mix(in oklab, ${r.color}, #000 55%))` }}>{r.name.slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="block truncate text-xs text-muted">Chủ phòng {r.owner_name} · {r.online} người</span>
+            <span className="min-w-0 flex-1"><b className="flex items-center gap-1"><span className="truncate">{r.name}</span><RoomBadge charm={r.charm} size={17} /></b><span className="block truncate text-xs text-muted">Chủ phòng {r.owner_name} · {r.online} người</span>
               {r.seated.length > 0 && <span className="mt-1 flex">{r.seated.slice(0, 6).map((s) => <i key={s.uid} title={s.name} className="-mr-1.5 size-[18px] rounded-full shadow-[0_0_0_1.5px_#4e0912]" style={{ background: color(s.name) }} />)}</span>}</span>
             {r.locked ? <span className="flex items-center gap-1 rounded-lg bg-[#f3c96a] px-1.5 py-0.5 text-[11px] font-extrabold text-[#5a0a12]"><Lock size={11} /> Khoá</span>
               : r.online > 0 ? <span className="text-[11px] font-extrabold text-[#7ee2a8]">● {r.seated.some((s) => s.mic) ? 'đang nói' : 'đang mở'}</span> : null}
@@ -86,7 +87,7 @@ export function ProfilePage({ uid }: { uid: string }) {
         </section>
         {p.room ? <section className="panel p-3">
           <div className="flex items-center gap-3"><span className="grid size-16 shrink-0 place-items-center rounded-2xl font-slab text-2xl font-black text-[#fff2b8]" style={{ background: `linear-gradient(135deg, ${p.room.color}, color-mix(in oklab, ${p.room.color}, #000 55%))` }}>{p.room.name.slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0 flex-1"><b className="block truncate">{p.room.name}</b><span className="text-xs text-muted">{p.room.locked ? '🔒 Có mật khẩu · ' : ''}{p.room.online} người trong phòng</span>{p.room.notice && <span className="mt-0.5 block truncate text-xs text-[#ffe9c2]">📢 {p.room.notice}</span>}</span></div>
+            <span className="min-w-0 flex-1"><b className="flex items-center gap-1"><span className="truncate">{p.room.name}</span><RoomBadge charm={p.room.charm} size={18} /></b><span className="text-xs text-muted">{p.room.locked ? '🔒 Có mật khẩu · ' : ''}{p.room.online} người trong phòng</span>{p.room.notice && <span className="mt-0.5 block truncate text-xs text-[#ffe9c2]">📢 {p.room.notice}</span>}</span></div>
           <button className="btn btn-gold mt-3 w-full" onClick={() => go('cr', p.room!.id)}>Vào phòng</button>
         </section> : <p className="panel p-4 text-center text-sm text-muted">{self ? 'Bạn chưa có phòng. Mua phòng ở trang chủ để có phòng riêng.' : 'Người này chưa có phòng trò chuyện.'}</p>}
         <section className="panel grid grid-cols-3 gap-2 p-3 text-center">

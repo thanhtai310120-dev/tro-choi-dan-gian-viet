@@ -94,28 +94,43 @@ export function useRound(game: Game) {
   // Trong lúc đặt cược thì 3 giây cập nhật một lần: cược của mọi người, hũ Jackpot.
   useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => void load(), 3000); return () => clearInterval(i) }, [phase, load])
 
-  const bet = useCallback(async (choice: string, amount: number) => {
-    if (!st || phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
-    if (useWallet.getState().xu < amount) { sfx.error(); toast('Không đủ xu cho mức cược này.', 'error'); return }
-    sfx.tap()
-    const id = crypto.randomUUID(), round = st.start_s
-    pend.current.set(id, amount)
-    // Hiện ngay trên màn hình, máy chủ xác nhận sau; không chờ, không chặn lần bấm tiếp theo.
-    setSt((s) => s && { ...s, mine: { ...s.mine, [choice]: (s.mine[choice] ?? 0) + amount } })
-    useWallet.getState().set(useWallet.getState().xu - amount)
+  const queue = useRef<{ id: string; choice: string; amount: number; round: number }[]>([])
+  const flying = useRef(false)
+  const flush = useCallback(async () => {
+    if (flying.current || !queue.current.length) return
+    flying.current = true
+    const batch = queue.current.splice(0, 200), round = batch[0].round
     try {
-      const r = await rpc<{ xu: number; mine: Record<string, number>; start_s: number }>('place_bet', { p_game: game, p_id: id, p_choice: choice, p_amount: amount, p_name: usePrefs.getState().name || 'Khách' })
-      pend.current.delete(id)
+      const r = await rpc<{ xu: number; mine: Record<string, number>; start_s: number }>('place_bets', {
+        p_game: game, p_bets: batch.map(({ id, choice, amount }) => ({ id, choice, amount })), p_name: usePrefs.getState().name || 'Khách' })
+      for (const b of batch) pend.current.delete(b.id)
       if (!pend.current.size && r.start_s === round) {
         setSt((s) => s && s.start_s === round ? { ...s, mine: r.mine ?? s.mine, xu: r.xu } : s)
         useWallet.getState().set(Number(r.xu))
       }
     } catch (e) {
-      pend.current.delete(id); sfx.error()
+      for (const b of batch) pend.current.delete(b.id)
+      sfx.error()
       toast(e instanceof OnlineError ? e.message : 'Mất kết nối, cược này chưa được nhận.', 'error')
       if (!pend.current.size) void load()
+    } finally {
+      flying.current = false
+      if (queue.current.length) void flush()
     }
-  }, [st, phase, game, load])
+  }, [game, load])
+
+  const bet = useCallback(async (choice: string, amount: number) => {
+    if (!st || phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
+    if (useWallet.getState().xu < amount) { sfx.error(); toast('Không đủ xu cho mức cược này.', 'error'); return }
+    sfx.tap()
+    const id = crypto.randomUUID()
+    pend.current.set(id, amount)
+    // Hiện ngay trên màn hình; các lần bấm được gom lại gửi một lần (mỗi lúc chỉ một lần gọi máy chủ) để khỏi nghẽn.
+    setSt((s) => s && { ...s, mine: { ...s.mine, [choice]: (s.mine[choice] ?? 0) + amount } })
+    useWallet.getState().set(useWallet.getState().xu - amount)
+    queue.current.push({ id, choice, amount, round: st.start_s })
+    if (!flying.current) setTimeout(() => void flush(), 120)
+  }, [st, phase, flush])
 
   // Đặt như ván trước: luôn là ván cuối cùng mình đã đặt (lưu trên máy ngay khi đặt), thoát ra vào lại vẫn còn.
   const lastKey = `last-bet-${game}`

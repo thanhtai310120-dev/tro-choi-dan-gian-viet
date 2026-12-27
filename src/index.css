@@ -227,3 +227,12 @@ input, select { font-size: 16px; }
 .fx-qty { position: absolute; left: 50%; top: 28%; margin-left: 50px; border-radius: 999px; background: linear-gradient(#fff2b8, #e0a42c); color: #5a0a12; padding: 2px 10px; font-size: 18px; opacity: 0; transition: opacity .3s; }
 .fx-qty:empty { display: none; }
 .fx-amt.on, .fx-qty.on { opacity: 1; transform: none; }
+.vip-tag { display: inline-flex; align-items: center; white-space: nowrap; border-radius: 5px; padding: 0 4px; font-weight: 900; line-height: 1.55; color: #3a0610; background: linear-gradient(#fff2b8, #e0a42c); vertical-align: 1px; flex: none; }
+.vip-hi { color: #fff; text-shadow: 0 1px 1px #0009; background: linear-gradient(90deg, #ff2e63, #ffd56a, #7ee2a8, #6fb6ff, #d78bff, #ff2e63); background-size: 200% 100%; animation: bub-flow 4s linear infinite; }
+.bub-shine { position: relative; overflow: hidden; }
+.bub-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #0000 30%, #fff6 50%, #0000 70%); background-size: 250% 100%; animation: bub-shine 3s linear infinite; pointer-events: none; }
+@keyframes bub-shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.bub-flow { animation: bub-flow 4s linear infinite; }
+@keyframes bub-flow { to { background-position: 200% 0, 200% 0; } }
+.bub-dark button { color: #6e0a1a !important; }
+@media (prefers-reduced-motion: reduce) { .vip-hi, .bub-shine::after, .bub-flow { animation: none; } }

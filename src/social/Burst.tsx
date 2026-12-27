@@ -10,6 +10,8 @@ import { DragonArt } from '../games/rounds/art'
 import { sfx } from '../audio/sfx'
 import { GIFT, tierOf } from './gifts'
 import { runFx } from './fx'
+import { runVipFx } from './vipfx'
+import { VIP_GIFT } from './vip'
 
 const pctCol = (p: number) => (p >= 300 ? '#ff6b86' : p >= 100 ? '#7ee2a8' : '#ffd9c2')
 /** Tỉ lệ nổ của từng món; nhiều quá thì hiện 30 món đầu và cao nhất / thấp nhất. */
@@ -29,14 +31,15 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 export function GiftBurst() {
   const b = useBurst((s) => s.queue[0]), pop = useBurst((s) => s.pop)
   if (!b) return null
+  if (b.item && VIP_GIFT[b.item]) return <RecipeView key={b.id} b={b} done={pop} vip />
   return CUSTOM.includes(b.item ?? '') || !b.item || !GIFT[b.item] ? <BurstView key={b.id} b={b} done={pop} /> : <RecipeView key={b.id} b={b} done={pop} />
 }
 
 const CUSTOM = ['mai', 'banh', 'lixi', 'phao', 'rong']
 /** Các món còn lại: hiệu ứng riêng theo công thức của từng món. */
-function RecipeView({ b, done }: { b: Burst; done: () => void }) {
+function RecipeView({ b, done, vip }: { b: Burst; done: () => void; vip?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => { sfx.win(); return runFx(box.current!, b.item!, b.amount, b.qty, done) }, [b, done])
+  useEffect(() => { sfx.win(); return (vip ? runVipFx : runFx)(box.current!, b.item!, b.amount, b.qty, done) }, [b, done, vip])
   return <div ref={box} className="fixed inset-0 z-[80] overflow-hidden" role="alert" aria-label={`+${b.amount.toLocaleString('vi-VN')} xu`} onClick={done} />
 }
 

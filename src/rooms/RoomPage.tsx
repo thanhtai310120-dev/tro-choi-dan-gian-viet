@@ -11,6 +11,7 @@ import { useBurst, useFriends } from '../social/store'
 import { GiftPicker, LUCK_NOTE } from '../social/GiftPicker'
 import { ItemArt } from '../social/art'
 import { Badge, BUBBLES, Framed, LEVELS, NO_STYLE, ROOM_BG } from '../social/charm'
+import { VipTag } from '../social/vip'
 import { useRoom, type Msg, type Person, type RoomState } from './api'
 import { Voice } from './voice'
 
@@ -94,7 +95,7 @@ function Room({ id }: { id: string }) {
           {s ? s.name.slice(0, 1).toUpperCase() : locked ? <Lock size={18} /> : '+'}
           {s && <span className="absolute -right-1 -bottom-1 grid size-[19px] place-items-center rounded-full bg-[#2a0308] shadow-[0_0_0_1.5px_#b8862f]">{s.mic ? <Mic size={11} className="text-[#7ee2a8]" /> : <MicOff size={11} className="text-muted" />}</span>}
         </span></Framed>
-        <span className="flex max-w-[76px] items-center gap-0.5">{s && <Badge lv={sty(s.uid).lv} size={12} />}<span className="truncate">{s ? `${s.name}${big ? ' · chủ' : ''}` : big ? 'Chủ phòng' : `Ghế ${n}`}</span></span>
+        <span className="flex max-w-[76px] items-center gap-0.5">{s && <VipTag n={sty(s.uid).vip ?? 0} small />}{s && <Badge lv={sty(s.uid).lv} size={12} />}<span className="truncate">{s ? `${s.name}${big ? ' · chủ' : ''}` : big ? 'Chủ phòng' : `Ghế ${n}`}</span></span>
       </button>)
   }
 
@@ -117,7 +118,7 @@ function Room({ id }: { id: string }) {
       <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2 text-[13px]" aria-live="polite" aria-label="Tin nhắn">
         {msgs.map((m) => m.kind === 'system' ? (m.meta?.enter ? <p key={m.id} className="charm-enter rounded-full py-1 text-center text-xs font-extrabold text-[#fff2b8]">✨ <Badge lv={m.meta.lv ?? 9} size={13} /> {LEVELS[(m.meta.lv ?? 9) - 1]?.name} {m.body} ✨</p> : <p key={m.id} className="text-center text-[11px] text-muted">{m.body}</p>)
           : m.kind === 'gift' && m.meta ? <div key={m.id} className="flex w-fit max-w-[95%] items-start gap-1.5 rounded-xl bg-[linear-gradient(90deg,#e0a42c55,#0000)] px-2.5 py-1 text-[#fff2b8]"><ItemArt k={m.meta.item} size={24} /><span className="min-w-0"><span>{m.body} → <b className="text-[#7ee2a8]">+{fmt(m.meta.amount)} xu</b></span></span></div>
-          : <p key={m.id} className="w-fit max-w-[92%] rounded-xl px-2.5 py-1 [overflow-wrap:anywhere]" style={BUBBLES[sty(m.uid).bubble]?.style ?? BUBBLES[0].style}>{BUBBLES[sty(m.uid).bubble]?.icon && <span className="mr-1">{BUBBLES[sty(m.uid).bubble].icon}</span>}<Badge lv={sty(m.uid).lv} size={13} /> <button className="font-bold text-[#f3c96a]" onClick={() => m.uid && setWho({ uid: m.uid, name: m.name, muted: false })}>{m.name}:</button> {m.body}</p>)}
+          : <p key={m.id} className={`w-fit max-w-[92%] rounded-xl px-2.5 py-1 [overflow-wrap:anywhere] ${BUBBLES[sty(m.uid).bubble]?.cls ?? ''}`} style={BUBBLES[sty(m.uid).bubble]?.style ?? BUBBLES[0].style}>{BUBBLES[sty(m.uid).bubble]?.icon && <span className="mr-1">{BUBBLES[sty(m.uid).bubble].icon}</span>}<VipTag n={sty(m.uid).vip ?? 0} small /> <Badge lv={sty(m.uid).lv} size={13} /> <button className="font-bold text-[#f3c96a]" onClick={() => m.uid && setWho({ uid: m.uid, name: m.name, muted: false })}>{m.name}:</button> {m.body}</p>)}
         <div ref={chatEnd} />
       </div>
 
@@ -135,7 +136,7 @@ function Room({ id }: { id: string }) {
           const seat = st.seats.find((s) => s.uid === p.uid)
           return <li key={p.uid}><button className="flex w-full items-center gap-2.5 rounded-xl bg-[#0003] p-2 text-left" onClick={() => { setSheet(null); setWho(p) }}>
             <span className="grid size-9 place-items-center rounded-full font-black shadow-[0_0_0_1.5px_#b8862f]" style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span>
-            <b className="flex min-w-0 flex-1 items-center gap-1"><Badge lv={sty(p.uid).lv} size={15} /><span className="truncate">{p.name}</span></b><span className="text-xs text-muted">{p.uid === r.owner ? 'Chủ phòng' : seat ? `Ghế ${seat.seat}` : ''}{p.muted ? ' · cấm chat' : ''}</span></button></li>
+            <b className="flex min-w-0 flex-1 items-center gap-1"><VipTag n={sty(p.uid).vip ?? 0} small /><Badge lv={sty(p.uid).lv} size={15} /><span className="truncate">{p.name}</span></b><span className="text-xs text-muted">{p.uid === r.owner ? 'Chủ phòng' : seat ? `Ghế ${seat.seat}` : ''}{p.muted ? ' · cấm chat' : ''}</span></button></li>
         })}</ul></Modal>}
       {sheet === 'menu' && <RoomMenu st={st} onClose={() => setSheet(null)} act={act} refresh={poll} />}
       {seatMenu !== null && <Modal title={seatMenu === 0 ? 'Ghế chủ phòng' : `Ghế ${seatMenu}`} onClose={() => setSeatMenu(null)}>

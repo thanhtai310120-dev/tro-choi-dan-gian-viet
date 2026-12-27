@@ -2,8 +2,10 @@
  * 100 món quà mặc định, giá từ 10.000 đến 2.000.000.000 xu. Máy chủ giữ cùng bảng giá (mg.gift_items, sinh từ danh sách này).
  * Năm món có hình vẽ riêng (mai, banh, lixi, phao, rong); các món còn lại vẽ bằng biểu tượng trong khung theo hạng.
  */
+import { VIP_GIFTS } from './vip'
+
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6
-export interface GiftItem { k: string; name: string; price: number; e: string }
+export interface GiftItem { k: string; name: string; price: number; e: string; vip?: number }
 
 export const GIFTS: GiftItem[] = [
   { k: 'mai', name: 'Hoa mai', price: 10_000, e: '🌼' },
@@ -57,11 +59,11 @@ export const GIFTS: GiftItem[] = [
   { k: 'hanhtinh', name: 'Hành tinh', price: 10_000_000, e: '🪐' },
   { k: 'thantai', name: 'Hũ thần tài', price: 10_000_000, e: '🏺' },
   { k: 'thuyenrong', name: 'Thuyền rồng', price: 12_000_000, e: '🛶' },
-  { k: 'denkeoquan', name: 'Đèn kéo quân', price: 15_000_000, e: '🏮' },
+  { k: 'denkeoquan', name: 'Đèn kéo quân', price: 15_000_000, e: '🎠' },
   { k: 'trongdong', name: 'Trống đồng', price: 18_000_000, e: '🥁' },
   { k: 'dantranh', name: 'Đàn tranh vàng', price: 20_000_000, e: '🪕' },
   { k: 'kieuhoa', name: 'Kiệu hoa', price: 25_000_000, e: '💮' },
-  { k: 'khinhkhicau', name: 'Khinh khí cầu', price: 30_000_000, e: '🎈' },
+  { k: 'khinhkhicau', name: 'Diều sáo', price: 30_000_000, e: '🪁' },
   { k: 'xeco', name: 'Xe cổ', price: 35_000_000, e: '🚘' },
   { k: 'moto', name: 'Mô tô phân khối lớn', price: 40_000_000, e: '🏍️' },
   { k: 'ngua_o', name: 'Ngựa ô', price: 45_000_000, e: '🐴' },
@@ -97,7 +99,7 @@ export const GIFTS: GiftItem[] = [
   { k: 'lockimcuong', name: 'Lốc kim cương', price: 1_300_000_000, e: '🌀' },
   { k: 'banhxe', name: 'Bánh xe vận mệnh', price: 1_400_000_000, e: '🎡' },
   { k: 'thienthach', name: 'Thiên thạch vàng', price: 1_500_000_000, e: '🪨' },
-  { k: 'rongchindau', name: 'Rồng chín đầu', price: 1_600_000_000, e: '🐉' },
+  { k: 'rongchindau', name: 'Núi lửa thần', price: 1_600_000_000, e: '🌋' },
   { k: 'hoangthanh', name: 'Hoàng thành', price: 1_700_000_000, e: '🏯' },
   { k: 'thienha', name: 'Thiên hà', price: 1_750_000_000, e: '🌌' },
   { k: 'kimtuthap', name: 'Kim tự tháp', price: 1_800_000_000, e: '🔺' },
@@ -105,9 +107,10 @@ export const GIFTS: GiftItem[] = [
   { k: 'thanlong', name: 'Thần long', price: 1_900_000_000, e: '🀄' },
   { k: 'nganha', name: 'Ngân hà', price: 1_950_000_000, e: '💫' },
   { k: 'thiencung', name: 'Thiên cung', price: 2_000_000_000, e: '⛩️' },
-  { k: 'vutru', name: 'Vũ trụ', price: 2_000_000_000, e: '🪐' },
+  { k: 'vutru', name: 'Vạn tinh tú', price: 2_000_000_000, e: '🌟' },
 ]
-export const GIFT = Object.fromEntries(GIFTS.map((g) => [g.k, g])) as Record<string, GiftItem>
+/** Tra cứu mọi món (kể cả quà VIP; quà VIP không nằm trong danh sách thường). */
+export const GIFT = Object.fromEntries([...GIFTS.map((g) => [g.k, g]), ...VIP_GIFTS.map((g) => [g.k, { k: g.k, name: g.name, price: g.price, e: g.glyph, vip: g.n }])]) as Record<string, GiftItem>
 export const tierOf = (price: number): Tier => (price >= 1e9 ? 6 : price >= 12_000_000 ? 5 : price >= 4_000_000 ? 4 : price >= 600_000 ? 3 : price >= 60_000 ? 2 : 1)
 export const TIER_NAME: Record<Tier, string> = { 1: 'Bình dân', 2: 'Sang', 3: 'Quý', 4: 'Huyền thoại', 5: 'Thần thoại', 6: 'Chí tôn' }
 export const priceLabel = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN')} tỷ` : n >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN')}M` : `${n / 1e3}K`)

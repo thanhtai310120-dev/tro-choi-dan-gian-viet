@@ -1,10 +1,12 @@
 /** Hình các món quà (SVG vẽ tay, cùng phong cách Cung Đình). */
 import { MonArt, DragonArt } from '../games/rounds/art'
 import { GIFT, tierOf } from './gifts'
+import { VIP_GIFT, VipArt } from './vip'
 
 const RING = { 1: ['#f6e7c8', '#c9a66b'], 2: ['#eef4ff', '#8fb3e8'], 3: ['#fff2b8', '#e0a42c'], 4: ['#ffe0f4', '#c46bff'], 5: ['#d9fff1', '#20b486'], 6: ['#ffffff', '#ff4d6d'] } as const
 
 export function ItemArt({ k, size = 56 }: { k: string | null; size?: number }) {
+  if (k && VIP_GIFT[k]) return <VipArt k={k} size={size} />
   if (k === 'banh') return <MonArt k="bc" size={size} />
   if (k === 'phao') return <MonArt k="ph" size={size} />
   if (k === 'rong') return <span className="inline-grid place-items-center rounded-full bg-[radial-gradient(#fff2b8,#e0a42c)]" style={{ width: size, height: size }}><DragonArt size={size * 0.86} /></span>

@@ -8,6 +8,7 @@ import { useAccount } from '../../online/account'
 import { short } from '../../lib/num'
 import { PlayerSheet } from '../../social/PlayerSheet'
 import { Badge, Framed, useStyles } from '../../social/charm'
+import { VipTag } from '../../social/vip'
 import { history, type Game, type RoundState } from './api'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -159,6 +160,7 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
           {on.has(b.uid) && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-[#3fd17f] shadow-[0_0_0_2px_#4e0912]" title="Đang online" />}
         </span></Framed>
         <b className="mt-1 flex w-full items-center justify-center gap-0.5 text-[12px] leading-tight"><Badge lv={sty(b.uid).lv} size={11} /><span className="truncate">{mine ? 'Bạn' : b.name}</span></b>
+        {!!sty(b.uid).vip && <VipTag n={sty(b.uid).vip!} small />}
         <b className="text-[13px] leading-tight tabular-nums text-[#fff2b8]" title={`${fmt(b.amount)} xu cược`}>{compact(b.amount)}</b>
         <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(4, b.pct)}%` }} /></span>
         <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={`Dự kiến nhận ${fmt(b.share)} xu từ hũ`}>hũ +{compact(b.share)}</span>

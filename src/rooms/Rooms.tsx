@@ -10,7 +10,9 @@ import { useFriends, PAGE_NAME } from '../social/store'
 import { GiftShop } from '../social/GiftShop'
 import { ItemArt } from '../social/art'
 import { GIFT } from '../social/gifts'
-import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, type Style } from '../social/charm'
+import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, forgetStyle, needText, unlocked, useStyles, type Style } from '../social/charm'
+import { VIP_GIFTS, VIP_NAME, VipArt, VipTag, vipPrice } from '../social/vip'
+import { priceLabel } from '../social/gifts'
 import { short } from '../lib/num'
 import { ROOM_PRICE, type ProfileInfo, type RoomCard } from './api'
 
@@ -61,7 +63,7 @@ function BuyRoom({ onClose }: { onClose: () => void }) {
 
 export function ProfilePage({ uid }: { uid: string }) {
   const me = useAccount((s) => s.profile), { friends, outgoing, online } = useFriends()
-  const [p, setP] = useState<ProfileInfo | null | undefined>(undefined), [gift, setGift] = useState(false), [wall, setWall] = useState<Wall | null>(null)
+  const [p, setP] = useState<ProfileInfo | null | undefined>(undefined), [gift, setGift] = useState(false), [sheet, setSheet] = useState<null | 'friends' | 'vip'>(null), [wall, setWall] = useState<Wall | null>(null)
   const loadWall = useCallback(() => void rpc<Wall>('gift_wall', { p_uid: uid }).then(setWall).catch(() => undefined), [uid])
   useEffect(() => { setP(undefined); setWall(null); rpc<ProfileInfo | null>('profile_get', { p_uid: uid }).then(setP).catch(() => setP(null)); loadWall() }, [uid, loadWall])
   useEffect(() => { const f = () => setTimeout(() => { loadWall(); rpc<ProfileInfo | null>('profile_get', { p_uid: uid }).then((v) => v && setP(v)).catch(() => undefined) }, 600); addEventListener('gift-received', f); return () => removeEventListener('gift-received', f) }, [loadWall, uid])
@@ -73,7 +75,7 @@ export function ProfilePage({ uid }: { uid: string }) {
       <div className="mx-auto max-w-md space-y-3">
         <section className="text-center">
           <span className="mx-auto block w-fit"><Framed frame={(p.style ?? NO_STYLE).frame} size={96}><span className={`grid size-[88px] place-items-center rounded-full font-slab text-4xl font-black ${(p.style ?? NO_STYLE).frame ? '' : 'shadow-[0_0_0_3px_#f3c96a,0_0_0_6px_#4e0912]'}`} style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span></Framed></span>
-          <h2 className="mt-3 flex items-center justify-center gap-1.5 font-slab text-2xl font-black text-[#fff2b8]"><Badge lv={(p.style ?? NO_STYLE).lv} size={22} />{p.name}</h2>
+          <h2 className="mt-3 flex items-center justify-center gap-1.5 font-slab text-2xl font-black text-[#fff2b8]"><Badge lv={(p.style ?? NO_STYLE).lv} size={22} />{p.name}<VipTag n={(p.style ?? NO_STYLE).vip ?? 0} /></h2>
           <p className="text-sm text-muted">Mã số {p.code} · {o ? <span className="text-[#7ee2a8]">● {PAGE_NAME[o.page] ? `đang ở ${PAGE_NAME[o.page]}` : 'đang online'}</span> : 'ngoại tuyến'}</p>
           {!self && me && <div className="mt-3 flex justify-center gap-2">
             {isFriend ? <span className="btn btn-soft pointer-events-none"><Check size={17} /> Bạn bè</span>
@@ -88,12 +90,16 @@ export function ProfilePage({ uid }: { uid: string }) {
           <button className="btn btn-gold mt-3 w-full" onClick={() => go('cr', p.room!.id)}>Vào phòng</button>
         </section> : <p className="panel p-4 text-center text-sm text-muted">{self ? 'Bạn chưa có phòng. Mua phòng ở trang chủ để có phòng riêng.' : 'Người này chưa có phòng trò chuyện.'}</p>}
         <section className="panel grid grid-cols-3 gap-2 p-3 text-center">
-          {[[String(p.friends), 'bạn bè'], [short(p.gifts_in), 'xu quà đã nhận'], [short(p.wagered), 'tổng cược']].map(([v, l]) => <span key={l}><b className="block text-lg text-[#fff2b8]">{v}</b><span className="text-xs text-muted">{l}</span></span>)}
+          <button className="rounded-xl hover:bg-[#0003]" onClick={() => self ? setSheet('friends') : toast(`${p.name} có ${p.friends} bạn bè.`)} aria-label="Xem danh sách bạn bè"><b className="block text-lg text-[#fff2b8]">{p.friends}</b><span className="text-xs text-muted">bạn bè{self ? ' ›' : ''}</span></button>
+          <span><b className="block text-lg text-[#ff9ec4]">{short(Number((p.style ?? NO_STYLE).pts))}</b><span className="text-xs text-muted">điểm quyến rũ</span></span>
+          <button className="rounded-xl hover:bg-[#0003]" onClick={() => setSheet('vip')} aria-label="Xem VIP"><b className="block text-lg text-[#fff2b8]">{(p.style ?? NO_STYLE).vip ? `VIP ${(p.style ?? NO_STYLE).vip}` : '—'}</b><span className="text-xs text-muted">{(p.style ?? NO_STYLE).vip ? VIP_NAME[(p.style ?? NO_STYLE).vip!] : self ? 'Mua VIP ›' : 'chưa có VIP'}{(p.style ?? NO_STYLE).vip && self ? ' ›' : ''}</span></button>
         </section>
         <CharmCard st={p.style ?? NO_STYLE} self={self} onSaved={(v) => setP({ ...p, style: v })} />
         <GiftWall wall={wall} self={self} />
       </div>
       {gift && <GiftShop to={{ uid: p.uid, name: p.name }} self={self} onClose={() => setGift(false)} />}
+      {sheet === 'friends' && <FriendsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'vip' && <VipSheet cur={(p.style ?? NO_STYLE).vip ?? 0} self={self} onClose={() => setSheet(null)} onBought={(v) => { forgetStyle(p.uid); setP({ ...p, style: { ...(p.style ?? NO_STYLE), vip: v } }) }} />}
     </Page>
   )
 }
@@ -139,10 +145,10 @@ function CharmCard({ st, self, onSaved }: { st: Style; self: boolean; onSaved: (
   const pick = (title: string, all: Record<number, { name: string }>, val: number, key: 'frame' | 'bubble' | 'bg', show: (n: number) => ReactNode) => (
     <div className="mt-3"><b className="text-sm text-[#ffe9c2]">{title}</b>
       <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={title}>{Object.keys(all).map(Number).map((n) => {
-        const open = n <= lv
+        const open = unlocked(n, st)
         return <button key={n} role="radio" aria-checked={val === n} disabled={!open || busy} onClick={() => void save({ [key]: n })}
           className={`flex w-[78px] shrink-0 flex-col items-center gap-1 rounded-2xl p-1.5 text-[10.5px] ${val === n ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] text-[#3a0610]' : 'bg-[#0004]'} ${open ? '' : 'opacity-45'}`}>
-          {show(n)}<span className="leading-tight">{all[n].name}</span><span className={val === n ? 'text-[#a00d24]' : 'text-muted'}>{open ? (val === n ? 'Đang dùng' : 'Đã mở') : `Cấp ${n}`}</span></button>
+          {show(n)}<span className="leading-tight">{all[n].name}</span><span className={val === n ? 'text-[#a00d24]' : 'text-muted'}>{open ? (val === n ? 'Đang dùng' : 'Đã mở') : needText(n)}</span></button>
       })}</div></div>)
   return (
     <section className="panel p-3" aria-labelledby="charm-h">
@@ -161,5 +167,62 @@ function CharmCard({ st, self, onSaved }: { st: Style; self: boolean; onSaved: (
         {pick('Nền phòng của bạn', ROOM_BG, st.bg, 'bg', (n) => <span className="grid h-9 w-full place-items-center rounded-lg text-xs" style={{ background: ROOM_BG[n].bg || 'radial-gradient(#b31330,#3a0610)' }}>{ROOM_BG[n].deco.split(' ')[1] ?? ''}</span>)}
       </>}
     </section>
+  )
+}
+
+/** Danh sách bạn bè của mình: VIP, huy hiệu quyến rũ, đang online ở đâu; bấm tên mở trang người đó. */
+function FriendsSheet({ onClose }: { onClose: () => void }) {
+  const { friends, online } = useFriends(), sty = useStyles(friends.map((f) => f.uid))
+  useEffect(() => { void useFriends.getState().refresh() }, [])
+  return (
+    <Modal title={`Bạn bè (${friends.length})`} onClose={onClose}>
+      {!friends.length ? <p className="mt-3 text-sm text-muted">Chưa có bạn nào. Mở mục Bạn bè ở trang chủ để kết bạn bằng mã số.</p>
+        : <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto">{friends.map((f) => { const o = online[f.uid], s = sty(f.uid); return (
+          <li key={f.uid}><button className="flex w-full items-center gap-2.5 rounded-xl bg-[#0003] p-2 text-left" onClick={() => { onClose(); go('u', f.uid) }}>
+            <Framed frame={s.frame} size={42}><span className="grid size-9 place-items-center rounded-full font-black" style={{ background: color(f.name) }}>{f.name.slice(0, 1).toUpperCase()}</span></Framed>
+            <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1"><b className="truncate">{f.name}</b><VipTag n={s.vip ?? 0} small /><Badge lv={s.lv} size={13} /></span>
+              <span className={`text-xs ${o ? 'text-[#7ee2a8]' : 'text-muted'}`}>{o ? `● ${PAGE_NAME[o.page] ? `đang ở ${PAGE_NAME[o.page]}` : 'đang online'}` : 'ngoại tuyến'}</span></span>
+            <span className="text-xs text-muted">Xem ›</span></button></li>) })}</ul>}
+    </Modal>
+  )
+}
+
+const vipPerks = (n: number) => {
+  const a: string[] = []
+  if (n === 1) a.push('Nền phòng Hoàng Cung Đêm Hội')
+  if (n === 2) a.push('Viền avatar và viền khung chat Lưu Ly')
+  if (n === 3) a.push('Khung chat Hoàng Bào')
+  if (n >= 4) a.push(`Quà độc quyền ${VIP_GIFTS[n - 4].name} (${priceLabel(VIP_GIFTS[n - 4].price)})`)
+  if (n >= 10) a.push(`Viền avatar và khung chat ${VIP_NAME[n]}`)
+  return a
+}
+/** Bảng VIP 1–20: giá, quyền lợi, mua (trả đủ giá cấp mua, chỉ mua cấp cao hơn cấp đang có). */
+function VipSheet({ cur, self, onClose, onBought }: { cur: number; self: boolean; onClose: () => void; onBought: (v: number) => void }) {
+  const xu = useWallet((w) => w.xu), [ask, setAsk] = useState<number | null>(null), [busy, setBusy] = useState(false)
+  const buy = async (n: number) => {
+    setBusy(true)
+    try { const r = await rpc<{ xu: number; vip: number }>('vip_buy', { p_level: n }); useWallet.getState().set(Number(r.xu)); onBought(r.vip); toast(`Chúc mừng! Bạn đã lên VIP ${r.vip} · ${VIP_NAME[r.vip]}.`, 'good'); setAsk(null) }
+    catch (e) { toast(e instanceof Error && /NO_XU/.test(e.message) ? 'Bạn chưa đủ xu.' : e instanceof Error ? e.message : String(e), 'error') } finally { setBusy(false) }
+  }
+  return (
+    <Modal title="VIP" onClose={onClose}>
+      <p className="mt-2 text-sm text-muted">{self ? `Bạn đang ${cur ? `VIP ${cur} · ${VIP_NAME[cur]}` : 'chưa có VIP'}. Mua cấp nào trả đủ giá cấp đó, VIP giữ mãi và có mọi quyền lợi các cấp dưới.` : 'Bảng quyền lợi VIP.'}</p>
+      <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5">{Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+        <li key={n} className={`flex items-center gap-2.5 rounded-2xl p-2 ${n <= cur ? 'bg-[#f3c96a22] shadow-[inset_0_0_0_1px_#f3c96a]' : 'bg-[#0003]'}`}>
+          {n >= 4 ? <VipArt k={`vip${n}`} size={46} /> : <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[linear-gradient(#fff2b8,#e0a42c)] text-2xl">{['', '🏯', '🔷', '👑'][n]}</span>}
+          <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><VipTag n={n} /><b className="truncate text-sm">{VIP_NAME[n]}</b></span>
+            <span className="block text-[11.5px] text-[#ffe9c2]">{vipPerks(n).join(' · ')}</span>
+            <span className="text-xs font-black text-[#f3c96a]">{priceLabel(vipPrice(n))} xu</span></span>
+          {self && (n <= cur ? <span className="text-xs font-bold text-[#7ee2a8]">Đã có</span>
+            : <button className="btn btn-gold btn-sm shrink-0 !px-3" disabled={busy} onClick={() => setAsk(n)}>Mua</button>)}
+        </li>))}</ul>
+      {ask && <div className="fixed inset-0 z-[90] grid place-items-center bg-[#000a] p-4" role="dialog" aria-label="Xác nhận mua VIP">
+        <div className="panel w-full max-w-sm p-4 text-center">
+          <p className="font-slab text-xl font-black text-[#fff2b8]">Mua VIP {ask} · {VIP_NAME[ask]}?</p>
+          <p className="mt-2 text-sm">Trừ <b className="text-[#f3c96a]">{vipPrice(ask).toLocaleString('vi-VN')} xu</b> (ví có {xu.toLocaleString('vi-VN')}). Không hoàn lại.</p>
+          <div className="mt-4 flex gap-2"><button className="btn btn-soft flex-1" onClick={() => setAsk(null)}>Huỷ</button>
+            <button className="btn btn-gold flex-1" disabled={busy || xu < vipPrice(ask)} onClick={() => void buy(ask)}>{xu < vipPrice(ask) ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua ngay'}</button></div>
+        </div></div>}
+    </Modal>
   )
 }

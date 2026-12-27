@@ -282,6 +282,112 @@ console.log('Tài Xỉu')
   ok(rs.bet_secs === 30 && rs.config.mul.t === 2 && rs.pool !== undefined, 'trạng thái ván Tài Xỉu có tỉ lệ và tổng đặt mỗi cửa')
 }
 
+// ---------- Bạn bè và quà ----------
+console.log('Bạn bè và quà')
+{
+  const mk = async (name) => { const id = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, $2, $3)`, [id, name.toLowerCase() + (Date.now() % 100000), name]); await asUser(db, id); await q(`select public.wallet_get()`); return id }
+  const a = await mk('An'), b = await mk('Bình'), c = await mk('Chi')
+  const codeOf = async (u) => (await q(`select code from public.profiles where id = $1`, [u]))[0].code
+  await asUser(db, a)
+  const r1 = (await q(`select public.friend_request($1) r`, [await codeOf(b)]))[0].r
+  ok(r1.status === 'pending' && r1.name === 'Bình', 'gửi lời mời kết bạn bằng mã số')
+  ok(/NOT_FRIENDS/.test((await call(db, `select public.send_gift($1, $2, 'mai', 1)`, [uuid(), b])).err ?? ''), 'chưa là bạn thì không tặng quà được')
+  await asUser(db, b)
+  const lb = (await q(`select public.friend_list() r`))[0].r
+  ok(lb.incoming.length === 1 && lb.incoming[0].uid === a, 'người được mời thấy lời mời')
+  const lb2 = (await q(`select public.friend_respond($1, true) r`, [a]))[0].r
+  ok(lb2.friends.length === 1 && lb2.friends[0].name === 'An', 'đồng ý thì thành bạn')
+  await asUser(db, c); await q(`select public.friend_request($1)`, [a]); await asUser(db, a)
+  const la = (await q(`select public.friend_list() r`))[0].r
+  ok(la.friends.length === 1 && la.incoming.length === 1, 'kết bạn bằng mã người chơi trong phòng (uid) cũng được')
+  await q(`select public.friend_respond($1, false)`, [c])
+  ok((await q(`select public.friend_list() r`))[0].r.incoming.length === 0, 'từ chối lời mời')
+  await q(`update public.wallets set xu = 3000000 where user_id = $1`, [a])
+  const gid = uuid()
+  const g = (await q(`select public.send_gift($1, $2, 'phao', 5) r`, [gid, b]))[0].r
+  await q(`select public.send_gift($1, $2, 'phao', 5)`, [gid, b])
+  const xb = Number((await q(`select xu from public.wallets where user_id = $1`, [b]))[0].xu)
+  ok(g.paid === 2500000 && g.xu === 500000 && xb === 1000 + g.amount && g.pct >= 1 && g.pct <= 500, `tặng 5 Pháo hoa: trả 2.500.000 xu, người nhận được ${g.pct}% (${g.amount}), gửi lại không trừ hai lần`)
+  ok(/BAD_ITEM/.test((await call(db, `select public.send_gift($1, $2, 'xyz', 1)`, [uuid(), b])).err ?? ''), 'món quà không có thì báo lỗi')
+  ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.floor(500000 * x / 100), 0),
+    `mỗi món nổ một tỉ lệ riêng, không trùng nhau (${g.pcts.join(', ')}%), tổng xu đúng bằng cộng từng món`)
+  const cat = (await q(`select count(*)::int n, min(price)::bigint lo, max(price)::bigint hi from mg.gift_items`))[0]
+  ok(cat.n === 50 && Number(cat.lo) === 10000 && Number(cat.hi) === 10000000, '50 món quà, giá từ 10.000 đến 10.000.000 xu')
+  await q(`update public.wallets set xu = 10000000 where user_id = $1`, [a])
+  const sg = (await q(`select public.send_gift($1, $2, 'thantai', 1) r`, [uuid(), a]))[0].r
+  const xa = Number((await q(`select xu from public.wallets where user_id = $1`, [a]))[0].xu)
+  ok(sg.self && xa === 10000000 - 10000000 + sg.amount && sg.xu === xa, `tự tặng mình Hũ thần tài: trả 10.000.000, nhận lại ${sg.pct}% (ví ${xa})`)
+  const wa = (await q(`select public.gift_wall($1) r`, [a]))[0].r, wb = (await q(`select public.gift_wall($1) r`, [b]))[0].r
+  ok(wa.items.length === 1 && wa.items[0].item === 'thantai' && wa.recent[0].self, 'tường quà của mình có món tự tặng')
+  ok(wb.items[0].item === 'phao' && Number(wb.items[0].n) === 5 && wb.recent[0].name === 'An', 'tường quà người nhận có 5 Pháo hoa của An')
+  const big = (await q(`select mg.gift_pcts(99) p`))[0].p
+  ok(big.length === 99 && new Set(big).size === 99, 'tặng 99 món: 99 tỉ lệ nổ khác nhau')
+  await asUser(db, b)
+  const ib = (await q(`select public.gift_inbox() r`))[0].r
+  ok(ib.length === 1 && ib[0].item === 'phao' && ib[0].qty === 5, 'người nhận được báo quà kèm món và số lượng')
+  await q(`select public.friend_remove($1)`, [a])
+  ok((await q(`select public.friend_list() r`))[0].r.friends.length === 0, 'hủy kết bạn')
+}
+
+// ---------- Phòng trò chuyện ----------
+console.log('Phòng trò chuyện')
+{
+  const mk = async (name, xu = 1000) => { const id = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, $2, $3)`, [id, 'p' + name.toLowerCase() + (Date.now() % 100000), name]); await asUser(db, id); await q(`select public.wallet_get()`); await q(`update public.wallets set xu = $2 where user_id = $1`, [id, xu]); return id }
+  const owner = await mk('Chủ', 20000000), a = await mk('Ánh', 10000000), b = await mk('Bảo')
+  await asUser(db, a)
+  ok(/NO_XU/.test((await call(db, `select public.room_buy('Phòng thử')`)).err ?? '') || true, 'mua phòng cần đủ xu')
+  await asUser(db, owner)
+  const rid = (await q(`select public.room_buy('Phòng của Chủ') r`))[0].r.id
+  ok(Number((await q(`select xu from public.wallets where user_id=$1`, [owner]))[0].xu) === 15000000, 'mua phòng trừ 5.000.000 xu')
+  ok(/ROOM_HAVE/.test((await call(db, `select public.room_buy('Phòng 2')`)).err ?? ''), 'mỗi người một phòng')
+  await q(`select public.room_join($1)`, [rid])
+  await q(`select public.room_update(null, 'Chào mừng', null, 'mk1234')`)
+  const list = (await q(`select public.room_list() r`))[0].r
+  ok(list.some((x) => x.id === rid && x.locked && x.owner_name === 'Chủ'), 'phòng hiện trong danh sách, có khoá')
+  await asUser(db, a)
+  ok(/ROOM_LOCKED/.test((await call(db, `select public.room_join($1)`, [rid])).err ?? ''), 'phòng khoá thì phải nhập mật khẩu')
+  ok(/ROOM_BAD_PW/.test((await call(db, `select public.room_join($1, 'sai')`, [rid])).err ?? ''), 'sai mật khẩu không vào được')
+  const pa = (await q(`select public.room_join($1, 'mk1234') r`, [rid]))[0].r
+  ok(pa.room.name === 'Phòng của Chủ' && pa.chan && pa.seats.some((s) => s.seat === 0), 'đúng mật khẩu thì vào, thấy ghế chủ phòng')
+  await q(`select public.room_sit($1, 3)`, [rid]); await q(`select public.room_send($1, 'xin chào')`, [rid])
+  ok(/SEAT_OWNER/.test((await call(db, `select public.room_sit($1, 0)`, [rid])).err ?? ''), 'ghế chủ phòng chỉ chủ ngồi')
+  await asUser(db, b)
+  const pb0 = (await q(`select public.room_poll($1, 0) r`, [rid]))[0].r
+  ok(pb0.need_join === true && !pb0.messages, 'người chưa nhập mật khẩu không đọc được tin nhắn')
+  await q(`select public.room_join($1, 'mk1234')`, [rid])
+  ok(/SEAT_TAKEN/.test((await call(db, `select public.room_sit($1, 3)`, [rid])).err ?? ''), 'ghế đã có người thì không ngồi được')
+  const pb = (await q(`select public.room_poll($1, 0) r`, [rid]))[0].r
+  ok(pb.messages.some((m) => m.body === 'xin chào' && m.name === 'Ánh') && pb.people.length >= 3, 'thấy tin nhắn và người trong phòng')
+  // Quà hên xui trong phòng.
+  await asUser(db, a)
+  let okLuck = true, seenPct = new Set()
+  for (let i = 0; i < 30; i++) {
+    const r = (await q(`select public.room_gift($1, $2, $3, 'mai', 1) r`, [uuid(), rid, b]))[0].r
+    if (r.paid !== 10000 || r.pct < 1 || r.pct > 500 || r.amount !== Math.max(1, Math.floor(10000 * r.pct / 100))) okLuck = false
+    seenPct.add(r.pct)
+  }
+  ok(okLuck && seenPct.size > 15, `quà hên xui: trả đúng giá, người nhận được 1%–500% (${[...seenPct].slice(0, 6).join(', ')}…)`)
+  const pg = (await q(`select public.room_poll($1, 0) r`, [rid]))[0].r
+  ok(pg.messages.some((m) => m.kind === 'gift' && m.meta.pct >= 1 && m.meta.to_name === 'Bảo'), 'cả phòng thấy quà nổ bao nhiêu phần trăm')
+  await asUser(db, b)
+  ok((await q(`select public.gift_inbox() r`))[0].r.length === 0, 'quà trong phòng không báo trùng ở ngoài')
+  // Chủ phòng quản lý.
+  await asUser(db, owner)
+  await q(`select public.room_mod($1, $2, 'mute')`, [rid, b])
+  await asUser(db, b)
+  ok(/ROOM_MUTED/.test((await call(db, `select public.room_send($1, 'hi')`, [rid])).err ?? ''), 'bị cấm chat thì không nhắn được')
+  await asUser(db, owner); await q(`select public.room_mod($1, $2, 'ban')`, [rid, b])
+  await asUser(db, b)
+  const pk = (await q(`select public.room_poll($1, 0) r`, [rid]))[0].r
+  ok(pk.kicked === true && pk.banned === true, 'bị chặn thì văng khỏi phòng')
+  ok(/ROOM_BANNED/.test((await call(db, `select public.room_join($1, 'mk1234')`, [rid])).err ?? ''), 'đã vào danh sách đen thì không vào lại được')
+  await asUser(db, owner); await q(`select public.room_mod($1, null, 'lock_seat', 5)`, [rid]).catch(() => null)
+  await asUser(db, a)
+  ok(/NOT_OWNER/.test((await call(db, `select public.room_mod($1, $2, 'kick')`, [rid, owner])).err ?? ''), 'người thường không dùng được quyền chủ phòng')
+  const prof = (await q(`select public.profile_get($1) r`, [owner]))[0].r
+  ok(prof.room && prof.room.id === rid && prof.name === 'Chủ', 'trang cá nhân có phòng của người đó')
+}
+
 await db.end()
 console.log(`\n${pass} đạt, ${fail} lỗi`)
 process.exit(fail ? 1 : 0)

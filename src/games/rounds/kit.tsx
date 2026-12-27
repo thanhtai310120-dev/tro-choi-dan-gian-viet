@@ -1,20 +1,24 @@
 /** Các phần dùng chung của hai trò ván chung: thanh trên, thanh thời gian, chọn mức cược, khung kết quả, bảng lịch sử. */
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft, History as HistoryIcon, Percent } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { WalletBadge } from '../ui/Pages'
 import { go } from '../../store/ui'
 import { useAccount } from '../../online/account'
 import { short } from '../../lib/num'
+import { PlayerSheet } from '../../social/PlayerSheet'
 import { history, type Game, type RoundState } from './api'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
 export const mulText = (m: number) => `×${String(m).replace('.', ',')}`
 
+/** Khi trò được mở bên trong phòng trò chuyện: nút quay lại đóng trò, không rời phòng. */
+export const EmbedClose = createContext<null | (() => void)>(null)
 export function RoundHeader({ title, onOdds, onHistory }: { title: string; onOdds: () => void; onHistory: () => void }) {
+  const close = useContext(EmbedClose)
   return (
     <header className="flex items-center gap-2">
-      <button className="icon-btn" aria-label="Quay lại sảnh" onClick={() => go('home')}><ChevronLeft size={20} /></button>
+      <button className="icon-btn" aria-label={close ? 'Đóng trò, về phòng' : 'Quay lại sảnh'} onClick={() => (close ? close() : go('home'))}><ChevronLeft size={20} /></button>
       <h1 className="title-gold min-w-0 flex-1 truncate text-[22px] leading-tight">{title}</h1>
       <button className="icon-btn" aria-label="Lịch sử của tôi" onClick={onHistory}><HistoryIcon size={18} /></button>
       <button className="icon-btn" aria-label="Bảng tỉ lệ" onClick={onOdds}><Percent size={17} /></button>
@@ -94,7 +98,8 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
   const [tab, setTab] = useState<'feed' | 'top'>('feed')
   const top = st.top ?? []
   // Gộp các lần bấm liền nhau của cùng một người vào cùng một ô.
-  const feed: { name: string; choice: string; amount: number; payout: number | null; n: number }[] = []
+  const [sheet, setSheet] = useState<{ uid: string; name: string } | null>(null)
+  const feed: { uid?: string; name: string; choice: string; amount: number; payout: number | null; n: number }[] = []
   for (const f of st.feed ?? []) {
     const last = feed[feed.length - 1]
     if (last && last.name === f.name && last.choice === f.choice) { last.amount += Number(f.amount); last.payout = (last.payout ?? 0) + Number(f.payout ?? 0) || last.payout; last.n++ }
@@ -102,7 +107,8 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
   }
   return (
     <section className="rounded-[20px] bg-[linear-gradient(#7d1222,#4e0912)] p-3 shadow-[0_0_0_1.5px_#f3c96a,0_0_0_3.5px_#2a0308,0_0_0_4.5px_#b8862f]">
-      <JackpotTop st={st} online={online} now={now} />
+      <JackpotTop st={st} online={online} now={now} onPick={setSheet} />
+      {sheet && <PlayerSheet who={sheet} onClose={() => setSheet(null)} />}
       <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-[#2a0308] p-1" role="tablist">
         {([['feed', 'Lịch sử đặt cược'], ['top', 'Bảng xếp hạng tổng ăn']] as const).map(([k, t]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 rounded-lg text-xs font-extrabold ${tab === k ? 'btn-gold' : 'text-muted'}`}>{t}</button>))}
@@ -111,7 +117,7 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
         <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto text-[13px]">
           {feed.length ? feed.map((f, i) => (
             <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-[#00000033] px-2.5 py-1">
-              <span className="min-w-0 truncate"><b>{f.name}</b> đặt vào {label(f.choice)}{f.n > 1 ? <span className="text-muted"> ({f.n} lần)</span> : null}</span>
+              <span className="min-w-0 truncate">{f.uid ? <button className="font-bold underline decoration-[#f3c96a66] underline-offset-2" onClick={() => setSheet({ uid: f.uid!, name: f.name })}>{f.name}</button> : <b>{f.name}</b>} đặt vào {label(f.choice)}{f.n > 1 ? <span className="text-muted"> ({f.n} lần)</span> : null}</span>
               <span className="shrink-0 font-extrabold text-[#f3c96a]">{fmt(f.amount)}{f.payout ? <span className="text-[#7ee2a8]"> → +{fmt(f.payout)}</span> : null}</span>
             </li>)) : <li className="py-2 text-center text-xs text-muted">Ván này chưa ai đặt cược.</li>}
         </ul>
@@ -134,7 +140,7 @@ const MEDAL = ['bg-[linear-gradient(#fff2b8,#e0a42c)] text-[#5a0a12]', 'bg-[line
 const avatarColor = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]
 
 /** Hũ Jackpot và Top đặt cược 12 giờ: mỗi người một dòng, cộng xu đã cược (không tính thắng thua), kèm phần hũ dự kiến. */
-function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string; name: string }[]; now: number }) {
+function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid: string; name: string }[]; now: number; onPick: (p: { uid: string; name: string }) => void }) {
   const myId = useAccount((s) => s.profile?.id)
   const on = new Set(online.map((o) => o.uid))
   const total = Number(st.win_total ?? 0), pot = Number(st.jackpot ?? 0), start = st.win_s ?? 0, end = st.win_e ?? 0
@@ -144,7 +150,7 @@ function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string
   const card = (b: typeof list[number], i: number) => {
     const mine = b.uid === myId
     return (
-      <li key={b.uid} className={`relative flex w-[80px] shrink-0 snap-start flex-col items-center rounded-2xl px-1.5 pt-3 pb-2 text-center ${mine ? 'bg-[#f7d36b24] shadow-[inset_0_0_0_1.5px_#f3c96a]' : i < 3 ? 'bg-[#00000047] shadow-[inset_0_0_0_1px_#b8862f66]' : 'bg-[#00000029]'}`}>
+      <li key={b.uid} className="shrink-0 snap-start"><button onClick={() => onPick({ uid: b.uid, name: b.name })} aria-label={`${b.name}: ${fmt(b.amount)} xu cược. Bấm để kết bạn hoặc tặng quà`} className={`relative flex w-[80px] flex-col items-center rounded-2xl px-1.5 pt-3 pb-2 text-center ${mine ? 'bg-[#f7d36b24] shadow-[inset_0_0_0_1.5px_#f3c96a]' : i < 3 ? 'bg-[#00000047] shadow-[inset_0_0_0_1px_#b8862f66]' : 'bg-[#00000029]'}`}>
         <span className={`absolute top-1 left-1 grid size-5 place-items-center rounded-full text-[10px] font-black ${i < 3 ? MEDAL[i] : 'bg-[#2a0308] text-[#f3c96a] shadow-[inset_0_0_0_1px_#b8862f]'}`}>{i + 1}</span>
         <span className="relative grid size-9 place-items-center rounded-full font-black shadow-[0_0_0_2px_#b8862f]" style={{ background: avatarColor(b.name) }}>
           {b.name.slice(0, 1).toUpperCase()}
@@ -154,7 +160,7 @@ function JackpotTop({ st, online, now }: { st: RoundState; online: { uid: string
         <b className="text-[13px] leading-tight tabular-nums text-[#fff2b8]" title={`${fmt(b.amount)} xu cược`}>{compact(b.amount)}</b>
         <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(4, b.pct)}%` }} /></span>
         <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={`Dự kiến nhận ${fmt(b.share)} xu từ hũ`}>hũ +{compact(b.share)}</span>
-      </li>
+      </button></li>
     )
   }
   return (

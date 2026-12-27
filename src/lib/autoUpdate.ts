@@ -14,7 +14,7 @@ const safe = () => {
   if (page === 'gplay') { const s = useLocalGame.getState().state; return !s || s.over }
   if (page === 'table') { const v = useTable.getState().snap?.view as { over?: boolean } | null | undefined; return !v || !!v.over }
   // Lô tô đang chơi giữ trong máy: chỉ tải lại khi người chơi đang không xem trang.
-  return page !== 'play' && page !== 'room' ? true : document.hidden
+  return page !== 'play' && page !== 'room' && page !== 'cr' ? true : document.hidden
 }
 const tryReload = () => {
   if (!pending) return

@@ -1,0 +1,126 @@
+/** Trang chủ: danh sách phòng trò chuyện đang mở và nút mua phòng. Trang cá nhân của mỗi người. */
+import { useCallback, useEffect, useState } from 'react'
+import { Lock, Gift, UserPlus, Check, DoorOpen } from 'lucide-react'
+import { Modal, Page } from '../components/ui'
+import { rpc } from '../online/backend'
+import { useAccount } from '../online/account'
+import { useWallet } from '../games/wallet'
+import { go, toast } from '../store/ui'
+import { useFriends, PAGE_NAME } from '../social/store'
+import { GiftShop } from '../social/GiftShop'
+import { ItemArt } from '../social/art'
+import { GIFT } from '../social/gifts'
+import { short } from '../lib/num'
+import { ROOM_PRICE, type ProfileInfo, type RoomCard } from './api'
+
+const color = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]
+
+export function RoomsSection() {
+  const profile = useAccount((s) => s.profile), [rooms, setRooms] = useState<RoomCard[] | null>(null), [buy, setBuy] = useState(false)
+  const load = useCallback(() => void rpc<RoomCard[]>('room_list', {}).then(setRooms).catch(() => setRooms([])), [])
+  useEffect(() => { if (!profile) return; load(); const i = setInterval(load, 15000); return () => clearInterval(i) }, [profile, load])
+  const mine = rooms?.find((r) => r.owner === profile?.id)
+  return (
+    <section aria-labelledby="rooms-h">
+      <div className="mb-2 flex items-baseline justify-between"><h2 id="rooms-h" className="font-slab text-lg font-black text-[#f7d36b]">Phòng trò chuyện</h2>{rooms && <span className="text-xs text-muted">{rooms.length} phòng</span>}</div>
+      {!profile ? <div className="panel p-4 text-sm">Đăng nhập bằng tài khoản để vào phòng trò chuyện, nói chuyện và tặng quà. <button className="btn btn-gold btn-sm mt-2" onClick={() => go('account')}>Đăng nhập</button></div> : <>
+        <ul className="space-y-2">{(rooms ?? []).slice(0, 8).map((r) => (
+          <li key={r.id}><button onClick={() => go('cr', r.id)} className="flex w-full items-center gap-3 rounded-[18px] bg-[#0004] p-2.5 text-left shadow-[inset_0_0_0_1px_#b8862f66] transition hover:bg-[#0006]">
+            <span className="grid size-14 shrink-0 place-items-center rounded-[14px] font-slab text-2xl font-black text-[#fff2b8]" style={{ background: `linear-gradient(135deg, ${r.color}, color-mix(in oklab, ${r.color}, #000 55%))` }}>{r.name.slice(0, 1).toUpperCase()}</span>
+            <span className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="block truncate text-xs text-muted">Chủ phòng {r.owner_name} · {r.online} người</span>
+              {r.seated.length > 0 && <span className="mt-1 flex">{r.seated.slice(0, 6).map((s) => <i key={s.uid} title={s.name} className="-mr-1.5 size-[18px] rounded-full shadow-[0_0_0_1.5px_#4e0912]" style={{ background: color(s.name) }} />)}</span>}</span>
+            {r.locked ? <span className="flex items-center gap-1 rounded-lg bg-[#f3c96a] px-1.5 py-0.5 text-[11px] font-extrabold text-[#5a0a12]"><Lock size={11} /> Khoá</span>
+              : r.online > 0 ? <span className="text-[11px] font-extrabold text-[#7ee2a8]">● {r.seated.some((s) => s.mic) ? 'đang nói' : 'đang mở'}</span> : null}
+          </button></li>))}
+          {rooms && !rooms.length && <li className="rounded-[18px] bg-[#0003] p-4 text-center text-sm text-muted">Chưa có phòng nào. Hãy là người mở phòng đầu tiên!</li>}</ul>
+        {mine ? <button className="btn btn-soft mt-2 w-full" onClick={() => go('cr', mine.id)}><DoorOpen size={18} /> Vào phòng của bạn</button>
+          : <button className="btn btn-gold mt-2 w-full" onClick={() => setBuy(true)}>Mua phòng của riêng bạn · {ROOM_PRICE.toLocaleString('vi-VN')} xu</button>}
+        {buy && <BuyRoom onClose={() => setBuy(false)} />}
+      </>}
+    </section>
+  )
+}
+
+function BuyRoom({ onClose }: { onClose: () => void }) {
+  const me = useAccount((s) => s.profile)!, xu = useWallet((w) => w.xu), [name, setName] = useState(`Phòng của ${me.display_name}`.slice(0, 40)), [busy, setBusy] = useState(false)
+  const buy = async () => {
+    setBusy(true)
+    try { const r = await rpc<{ id: string }>('room_buy', { p_name: name }); void useWallet.getState().refresh(); toast('Đã mua phòng. Chào mừng chủ phòng!', 'good'); onClose(); go('cr', r.id) }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { setBusy(false) }
+  }
+  return (
+    <Modal title="Mua phòng trò chuyện" onClose={onClose}>
+      <p className="mt-3 text-sm">Phòng của bạn giữ mãi, hiện trên trang chủ của mọi người và trang cá nhân của bạn. Bạn được ngồi ghế chủ phòng, đặt mật khẩu, khoá ghế, cấm chat, mời ra và chặn người quấy rối.</p>
+      <label className="mt-3 block text-sm font-extrabold">Tên phòng<input className="field mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0004] px-3 py-2 text-sm"><span>Giá phòng <span className="text-muted">(ví có {xu.toLocaleString('vi-VN')})</span></span><b className="text-lg text-[#fff2b8]">{ROOM_PRICE.toLocaleString('vi-VN')} xu</b></div>
+      <button className="btn btn-gold mt-3 w-full" disabled={busy || !name.trim() || xu < ROOM_PRICE} onClick={() => void buy()}>{xu < ROOM_PRICE ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua phòng'}</button>
+    </Modal>
+  )
+}
+
+export function ProfilePage({ uid }: { uid: string }) {
+  const me = useAccount((s) => s.profile), { friends, outgoing, online } = useFriends()
+  const [p, setP] = useState<ProfileInfo | null | undefined>(undefined), [gift, setGift] = useState(false), [wall, setWall] = useState<Wall | null>(null)
+  const loadWall = useCallback(() => void rpc<Wall>('gift_wall', { p_uid: uid }).then(setWall).catch(() => undefined), [uid])
+  useEffect(() => { setP(undefined); setWall(null); rpc<ProfileInfo | null>('profile_get', { p_uid: uid }).then(setP).catch(() => setP(null)); loadWall() }, [uid, loadWall])
+  useEffect(() => { const f = () => setTimeout(() => { loadWall(); rpc<ProfileInfo | null>('profile_get', { p_uid: uid }).then((v) => v && setP(v)).catch(() => undefined) }, 600); addEventListener('gift-received', f); return () => removeEventListener('gift-received', f) }, [loadWall, uid])
+  if (p === undefined) return <Page title="Trang cá nhân"><p className="panel p-5">Đang tải…</p></Page>
+  if (!p) return <Page title="Trang cá nhân"><p className="panel p-5">Không tìm thấy người chơi này.</p></Page>
+  const self = me?.id === p.uid, isFriend = friends.some((f) => f.uid === p.uid), sent = outgoing.some((f) => f.uid === p.uid), o = online[p.uid] ?? (self ? { page: 'u' } : undefined)
+  return (
+    <Page title="Trang cá nhân">
+      <div className="mx-auto max-w-md space-y-3">
+        <section className="text-center">
+          <span className="mx-auto grid size-[88px] place-items-center rounded-full font-slab text-4xl font-black shadow-[0_0_0_3px_#f3c96a,0_0_0_6px_#4e0912]" style={{ background: color(p.name) }}>{p.name.slice(0, 1).toUpperCase()}</span>
+          <h2 className="mt-3 font-slab text-2xl font-black text-[#fff2b8]">{p.name}</h2>
+          <p className="text-sm text-muted">Mã số {p.code} · {o ? <span className="text-[#7ee2a8]">● {PAGE_NAME[o.page] ? `đang ở ${PAGE_NAME[o.page]}` : 'đang online'}</span> : 'ngoại tuyến'}</p>
+          {!self && me && <div className="mt-3 flex justify-center gap-2">
+            {isFriend ? <span className="btn btn-soft pointer-events-none"><Check size={17} /> Bạn bè</span>
+              : <button className="btn btn-gold" disabled={sent} onClick={() => void rpc('friend_request', { p_target: p.uid }).then(() => { toast('Đã gửi lời mời kết bạn.', 'good'); void useFriends.getState().refresh() }).catch((e) => toast(String(e.message ?? e), 'error'))}><UserPlus size={17} /> {sent ? 'Đã gửi lời mời' : 'Kết bạn'}</button>}
+            {isFriend && <button className="btn btn-gold" onClick={() => setGift(true)}><Gift size={17} /> Tặng quà</button>}
+          </div>}
+          {self && <button className="btn btn-gold mt-3" onClick={() => setGift(true)}><Gift size={17} /> Tự tặng quà cho mình</button>}
+        </section>
+        {p.room ? <section className="panel p-3">
+          <div className="flex items-center gap-3"><span className="grid size-16 shrink-0 place-items-center rounded-2xl font-slab text-2xl font-black text-[#fff2b8]" style={{ background: `linear-gradient(135deg, ${p.room.color}, color-mix(in oklab, ${p.room.color}, #000 55%))` }}>{p.room.name.slice(0, 1).toUpperCase()}</span>
+            <span className="min-w-0 flex-1"><b className="block truncate">{p.room.name}</b><span className="text-xs text-muted">{p.room.locked ? '🔒 Có mật khẩu · ' : ''}{p.room.online} người trong phòng</span>{p.room.notice && <span className="mt-0.5 block truncate text-xs text-[#ffe9c2]">📢 {p.room.notice}</span>}</span></div>
+          <button className="btn btn-gold mt-3 w-full" onClick={() => go('cr', p.room!.id)}>Vào phòng</button>
+        </section> : <p className="panel p-4 text-center text-sm text-muted">{self ? 'Bạn chưa có phòng. Mua phòng ở trang chủ để có phòng riêng.' : 'Người này chưa có phòng trò chuyện.'}</p>}
+        <section className="panel grid grid-cols-3 gap-2 p-3 text-center">
+          {[[String(p.friends), 'bạn bè'], [short(p.gifts_in), 'xu quà đã nhận'], [short(p.wagered), 'tổng cược']].map(([v, l]) => <span key={l}><b className="block text-lg text-[#fff2b8]">{v}</b><span className="text-xs text-muted">{l}</span></span>)}
+        </section>
+        <GiftWall wall={wall} self={self} />
+      </div>
+      {gift && <GiftShop to={{ uid: p.uid, name: p.name }} self={self} onClose={() => setGift(false)} />}
+    </Page>
+  )
+}
+
+interface Wall { items: { item: string; n: number; xu: number }[]; units: number; recent: { uid: string; name: string | null; item: string; qty: number; amount: number; paid: number; pcts: number[] | null; self: boolean; t: number }[] }
+const ago = (t: number) => { const s = Date.now() / 1000 - t; return s < 60 ? 'vừa xong' : s < 3600 ? `${Math.floor(s / 60)} phút trước` : s < 86400 ? `${Math.floor(s / 3600)} giờ trước` : `${Math.floor(s / 86400)} ngày trước` }
+
+/** Tường quà: những món người này đã nhận (người khác tặng hoặc tự tặng), gộp theo món, và các lần nhận gần đây. */
+function GiftWall({ wall, self }: { wall: Wall | null; self: boolean }) {
+  if (!wall) return null
+  return (
+    <section className="panel p-3" aria-labelledby="wall-h">
+      <div className="flex items-baseline justify-between"><h3 id="wall-h" className="font-slab text-lg font-black text-[#f7d36b]">Tường quà</h3><span className="text-xs text-muted">{Number(wall.units).toLocaleString('vi-VN')} món · {wall.items.length} loại</span></div>
+      {!wall.items.length ? <p className="mt-2 text-sm text-muted">{self ? 'Chưa có quà nào. Quà bạn được tặng hoặc tự tặng sẽ hiện ở đây.' : 'Chưa có quà nào. Hãy là người tặng đầu tiên!'}</p> : <>
+        <ul className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6">{wall.items.map((x) => GIFT[x.item] && (
+          <li key={x.item} className="relative flex flex-col items-center rounded-2xl bg-[#0004] px-1 pt-2 pb-1.5 shadow-[inset_0_0_0_1px_#b8862f55]" title={`${GIFT[x.item].name}: ${x.n} món, nổ ${Number(x.xu).toLocaleString('vi-VN')} xu`}>
+            <ItemArt k={x.item} size={40} /><span className="mt-1 w-full truncate text-center text-[10.5px] font-bold">{GIFT[x.item].name}</span>
+            <b className="absolute top-1 right-1 rounded-full bg-[linear-gradient(#fff2b8,#e0a42c)] px-1.5 text-[11px] font-black text-[#5a0a12]">×{Number(x.n).toLocaleString('vi-VN')}</b></li>))}</ul>
+        <h4 className="mt-3 text-sm font-extrabold text-[#ffe9c2]">Quà gần đây</h4>
+        <ul className="mt-1 divide-y divide-[#b8862f33]">{wall.recent.map((r, i) => GIFT[r.item] && (
+          <li key={i} className="flex items-center gap-2 py-1.5 text-sm">
+            <ItemArt k={r.item} size={30} />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate">{r.self ? <b>Tự tặng</b> : <button className="font-bold text-[#fff2b8] underline-offset-2 hover:underline" onClick={() => go('u', r.uid)}>{r.name ?? 'Người chơi'}</button>} · {r.qty > 1 ? `${r.qty} ` : ''}{GIFT[r.item].name}</span>
+              <span className="text-xs text-muted">{ago(r.t)}</span>
+            </span>
+            <b className="text-[#7ee2a8]">+{short(Number(r.amount))}</b>
+          </li>))}</ul>
+      </>}
+    </section>
+  )
+}

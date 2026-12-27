@@ -15,6 +15,10 @@ import { TaiXiu } from './games/rounds/TaiXiu'
 import { Drum } from './components/art'
 import { restoreAccount } from './online/account'
 import { useGiftInbox } from './screens/Gift'
+import { FriendsPage } from './social/Friends'
+import { RoomPage } from './rooms/RoomPage'
+import { ProfilePage } from './rooms/Rooms'
+import { GiftBurst } from './social/Burst'
 import { Play } from './screens/Play'
 import { GameSetup, LocalGame, OnlineTable } from './games/ui/Pages'
 import { SettingsModal } from './screens/SettingsModal'
@@ -54,11 +58,12 @@ export function App() {
       <div className="fixed inset-0 -z-10 overflow-hidden" style={{ background: 'var(--sky)' }}><Drum className="absolute left-1/2 top-[-60px] w-[min(560px,120vw)] -translate-x-1/2 opacity-[.13]" /></div>
       <div key={route.page} className="enter">
         {route.page === 'home' && <Home />}{route.page === 'modes' && <Modes />}{route.page === 'solo' && <SoloSetup />}{route.page === 'local' && <LocalSetup />}
-        {route.page === 'create' && <CreateRoom />}{route.page === 'join' && <JoinRoom key={route.code} code={route.code} />}{route.page === 'guide' && <Guide />}{route.page === 'about' && <About />}{route.page === 'history' && <HistoryPage />}{route.page === 'account' && <AccountPage />}{route.page === 'dq' && <DuQuay />}{route.page === 'rh' && <RongHo />}{route.page === 'tx' && <TaiXiu />}{route.page === 'admin' && <AdminPage />}{route.page === 'g' && <GameSetup key={route.game} game={route.game} />}
+        {route.page === 'create' && <CreateRoom />}{route.page === 'join' && <JoinRoom key={route.code} code={route.code} />}{route.page === 'guide' && <Guide />}{route.page === 'about' && <About />}{route.page === 'history' && <HistoryPage />}{route.page === 'account' && <AccountPage />}{route.page === 'dq' && <DuQuay />}{route.page === 'rh' && <RongHo />}{route.page === 'tx' && <TaiXiu />}{route.page === 'friends' && <FriendsPage />}{route.page === 'cr' && <RoomPage key={route.id} id={route.id} />}{route.page === 'u' && <ProfilePage key={route.id} uid={route.id} />}{route.page === 'admin' && <AdminPage />}{route.page === 'g' && <GameSetup key={route.game} game={route.game} />}
       </div>
       {route.page === 'play' && <LocalPlay />}{route.page === 'room' && <OnlineRoom />}{route.page === 'gplay' && <LocalGame />}{route.page === 'table' && <OnlineTable />}
       {settingsOpen && <SettingsModal />}
       <Toasts />
+      <GiftBurst />
     </>
   )
 }

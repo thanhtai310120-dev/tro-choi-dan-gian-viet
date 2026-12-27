@@ -7,6 +7,7 @@ import { connect, OnlineError, rpc } from '../online/backend'
 import { useWallet } from '../games/wallet'
 import { toast } from '../store/ui'
 import { sfx } from '../audio/sfx'
+import { ITEMS, useBurst, type ItemKey } from '../social/store'
 
 export const GIFT_MAX = 10_000_000
 export const GIFT_DAY = 50_000_000
@@ -106,10 +107,16 @@ export function useGiftInbox() {
   useEffect(() => {
     if (!profile) return
     let dead = false
-    const check = () => void rpc<{ name: string | null; amount: number }[]>('gift_inbox', {}).then((list) => {
+    const check = () => void rpc<{ name: string | null; amount: number; item: ItemKey | null; qty: number; pct: number | null; pcts: number[] | null }[]>('gift_inbox', {}).then((list) => {
       if (dead || !list.length) return
-      const total = list.reduce((t, g) => t + Number(g.amount), 0), who = [...new Set(list.map((g) => g.name ?? 'Một người chơi'))]
-      sfx.win(); toast(`${who.join(', ')} vừa tặng bạn ${fmt(total)} xu!`, 'good'); void useWallet.getState().refresh(); dispatchEvent(new Event('gift-received'))
+      // Mỗi lần được tặng (quà hoặc xu) hiện một lần nổ xu; nhiều quá thì gộp phần còn lại thành một lần.
+      const show = list.slice(0, 4), rest = list.slice(4)
+      for (const g of show) {
+        const it = ITEMS.find((x) => x.k === g.item)
+        useBurst.getState().push({ item: g.item, qty: g.qty ?? 1, amount: Number(g.amount), pct: g.pct, pcts: g.pcts, line: `${g.name ?? 'Một người chơi'} tặng bạn ${it ? `${(g.qty ?? 1) > 1 ? `${g.qty} ` : ''}${it.name}` : 'xu'}` })
+      }
+      if (rest.length) useBurst.getState().push({ item: null, qty: 1, amount: rest.reduce((t, g) => t + Number(g.amount), 0), line: `Và ${rest.length} món quà khác` })
+      void useWallet.getState().refresh(); dispatchEvent(new Event('gift-received'))
     }).catch(() => undefined)
     check(); const i = setInterval(check, 20_000)
     const vis = () => { if (!document.hidden) check() }

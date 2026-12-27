@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { install, useInstall } from '../lib/install'
 import { GamesGrid, WalletBadge } from '../games/ui/Pages'
+import { RoomsSection } from '../rooms/Rooms'
 import { isTableCode, savedTable, useTable } from '../games/online'
-import { BookOpen, Clock3, DoorOpen, Download, House, Info, Plus, Settings, Trash2, UserRound, Wifi } from 'lucide-react'
+import { BookOpen, Clock3, DoorOpen, Download, House, Info, Plus, Settings, Trash2, UserRound, Users, Wifi } from 'lucide-react'
 import { useAccount } from '../online/account'
 import { Ball } from '../components/art'
 import { GameForm } from '../components/GameForm'
@@ -15,6 +16,7 @@ import { useHistory } from '../store/history'
 import { useLocal } from '../store/local'
 import { usePrefs } from '../store/settings'
 import { go, toast, useUI } from '../store/ui'
+import { useFriends } from '../social/store'
 
 export function Home() {
   const canInstall = useInstall((s) => !!s.event), game = useLocal((s) => s.game), resumable = game && ['playing', 'paused', 'ready'].includes(game.status)
@@ -29,6 +31,7 @@ export function Home() {
         </button>
         {!profile && <button className="btn btn-gold btn-sm min-h-9 whitespace-nowrap px-3 text-xs" onClick={() => go('account')}>Đăng nhập</button>}
         <span className="flex-1" />
+        {profile && <FriendsButton />}
         <WalletBadge />
         <button className="icon-btn" onClick={() => useUI.getState().openSettings(true)} aria-label="Cài đặt"><Settings size={19} /></button>
       </div>
@@ -52,6 +55,7 @@ export function Home() {
         <div className="flex flex-col gap-3">
           {savedTable() && onlineConfigured && <button className={ghost} onClick={() => { void useTable.getState().restore() }}>Trở lại bàn chơi Tết</button>}
           <GamesGrid />
+          <RoomsSection />
           <div className="grid grid-cols-3 gap-2">
             {([[BookOpen, 'Hướng dẫn', () => go('guide')], [Plus, 'Tạo phòng', () => go('create')], [Info, 'Giới thiệu', () => go('about')]] as const).map(([I, t, f]) =>
               <button key={t} onClick={f} className="btn btn-soft btn-sm whitespace-nowrap px-2"><I size={16} />{t}</button>)}
@@ -240,5 +244,16 @@ export function HistoryPage() {
           </li>))}</ul>
         <button className="btn btn-soft btn-sm mt-4" onClick={() => { if (sure) clear(); setSure(!sure) }}><Trash2 size={17} /> {sure ? 'Nhấn lần nữa để xóa hết' : 'Xóa lịch sử'}</button></>}
     </Page>
+  )
+}
+
+function FriendsButton() {
+  const n = useFriends((s) => s.incoming.length), on = useFriends((s) => s.friends.filter((f) => s.online[f.uid]).length)
+  return (
+    <button className="icon-btn relative" onClick={() => go('friends')} aria-label={`Bạn bè${n ? `, ${n} lời mời mới` : ''}${on ? `, ${on} bạn đang online` : ''}`}>
+      <Users size={19} />
+      {n > 0 ? <span className="absolute -top-1 -right-1 grid min-w-[18px] place-items-center rounded-full bg-[#e0263c] px-1 text-[10px] font-black text-white shadow-[0_0_0_2px_#2a0308]">{n}</span>
+        : on > 0 ? <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-[#3fd17f] shadow-[0_0_0_2px_#2a0308]" /> : null}
+    </button>
   )
 }

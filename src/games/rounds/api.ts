@@ -18,7 +18,7 @@ export interface RoundState {
   config: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number }
   jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult & Partial<TXResult>) | null; my_payout: number | null; xu: number
   recent: (DQResult & RHResult & Partial<TXResult>)[]; winners: { name: string; won: number }[]
-  feed?: { name: string; choice: string; amount: number; payout: number | null; t: number }[]
+  feed?: { uid?: string; name: string; choice: string; amount: number; payout: number | null; t: number }[]
   players?: { name: string; amount: number; payout: number | null }[]
   top?: { name: string; won: number }[]
   road?: string[]

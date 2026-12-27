@@ -75,7 +75,8 @@ const call = async (c, sql, args) => { try { return { rows: (await c.query(sql, 
 const uuid = () => crypto.randomUUID()
 {
   await q(`update mg.config set bet_secs = 100, show_secs = 20`)
-  await q(`update mg.config set bets = '{1000,5000,10000,20000}' where game = 'rh'`) // mức thử nhỏ để ví thử đủ đặt // cửa sổ đặt cược dài để ván thử không bị đóng giữa chừng
+  await q(`update mg.config set bets = '{1000,5000,10000,20000}' where game = 'rh'`) // mức thử nhỏ để ví thử đủ đặt
+  await q(`update mg.config set bets = '{100,500,1000,5000}' where game = 'dq'`) // cửa sổ đặt cược dài để ván thử không bị đóng giữa chừng
   const now = (await q(`select floor(extract(epoch from clock_timestamp()))::bigint s`))[0].s
   if (Number(now) % 120 > 95) await new Promise((r) => setTimeout(r, (121 - (Number(now) % 120)) * 1000))
   const u = await mkUser(); await asUser(db, u)
@@ -186,7 +187,7 @@ const uuid = () => crypto.randomUUID()
   // Quản trị.
   const notAdmin = await call(db, `select public.admin_overview('dq')`)
   ok(/NOT_ADMIN/.test(notAdmin.err ?? ''), 'người thường không vào được trang quản trị')
-  const ad = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, 'tài', 'Tài')`, [ad]); await asUser(db, ad)
+  const ad = await mkUser(); await q(`insert into public.profiles (id, username, display_name) values ($1, 'bưởi', 'Bưởi')`, [ad]); await asUser(db, ad)
   const ov = (await q(`select public.admin_overview('dq') o`))[0].o
   ok(ov.bets >= 2 && ov.config.game === 'dq', 'quản trị viên Tài xem được thống kê'); if (!(ov.bets >= 2)) console.log(JSON.stringify(ov).slice(0, 300))
   const badCfg = await call(db, `select public.admin_set_config('dq', true, '{100}', 15, 9, $1, 0)`, [{ ...old, slots: old.slots.map((x, i) => ({ ...x, p: i === 0 ? x.p + 1 : x.p })) }])
@@ -199,7 +200,7 @@ const uuid = () => crypto.randomUUID()
   ok(tx.length >= 2 && 'payout' in tx[0], 'xem được lịch sử giao dịch để xuất CSV')
   await q(`delete from public.profiles where id = $1`, [ad])
   await q(`update mg.config set bet_secs = 30, show_secs = case game when 'dq' then 9 else 10 end`)
-  await q(`update mg.config set bets = '{5000,10000,20000,50000}' where game = 'rh'`)
+  await q(`update mg.config set bets = '{5000,20000,50000,100000}' where game in ('dq', 'rh')`)
 }
 // ---------- Tặng xu ----------
 console.log('Tặng xu')

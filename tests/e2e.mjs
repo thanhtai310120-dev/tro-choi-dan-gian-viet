@@ -192,6 +192,7 @@ await section('gift', async () => {
 })
 await section('minigames', async () => {
   await db.query(`update mg.config set bets = '{1000,5000,10000,20000}' where game = 'rh'`)
+  await db.query(`update mg.config set bets = '{100,500,1000,5000}' where game = 'dq'`)
   await db.query(`update mg.config set bet_secs = 5, show_secs = 6`)
   const p = await open(390, 844, { name: 'Ngân', muteAll: true }, '#dq')
   await p.waitForSelector('text=Đu Quay', { timeout: 10000 })
@@ -231,9 +232,9 @@ await section('minigames', async () => {
   await r.context().close()
 
   // Quản trị: tài khoản Tài vào được, tổng xác suất sai thì không lưu, xuất CSV.
-  const a = await open(1280, 900, { name: 'Tài', muteAll: true }, '#account')
+  const a = await open(1280, 900, { name: 'Bưởi', muteAll: true }, '#account')
   await a.click('role=tab[name="Đăng ký"]')
-  await a.fill('input[autocomplete="username"]', 'Tài'); await a.fill('input[autocomplete="new-password"] >> nth=0', 'quantri1'); await a.fill('input[autocomplete="new-password"] >> nth=1', 'quantri1')
+  await a.fill('input[autocomplete="username"]', 'Bưởi'); await a.fill('input[autocomplete="new-password"] >> nth=0', 'quantri1'); await a.fill('input[autocomplete="new-password"] >> nth=1', 'quantri1')
   await a.click('button:has-text("Tạo tài khoản")')
   await a.waitForFunction(() => /Dân Gian Việt|đã có người dùng/.test(document.body.innerText), null, { timeout: 10000 })
   if (await a.isVisible('text=đã có người dùng')) { // lần chạy trước đã tạo tài khoản Tài: đăng nhập

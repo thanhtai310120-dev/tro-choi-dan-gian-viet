@@ -4,8 +4,8 @@
  */
 import type { CSSProperties } from 'react'
 
-export const VIP_MAX = 100
-export const vipPrice = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : 95e9 + 10e9 * (n - 20))
+export const VIP_MAX = 200
+export const vipPrice = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + 10e9 * (n - 20) : 895e9 + 50e9 * (n - 100))
 export const VIP_NAME: Record<number, string> = {
   1: 'Đồng Hành', 2: 'Lưu Ly', 3: 'Hoàng Bào', 4: 'Kim Bài', 5: 'Thất Tinh', 6: 'Ngự Giá', 7: 'Khải Hoàn', 8: 'Bảo Tháp', 9: 'Bồng Lai',
   10: 'Hoàng Kim', 11: 'Bạch Ngọc', 12: 'Hồng Liên', 13: 'Thanh Long', 14: 'Bạch Hổ', 15: 'Chu Tước', 16: 'Huyền Vũ', 17: 'Lân Ngọc', 18: 'Kim Phụng', 19: 'Cửu Long', 20: 'Chí Tôn',
@@ -41,15 +41,29 @@ for (const [n, glyph, name, price] of MORE) {
   const h = (n * 47) % 360
   VIP_GIFTS.push({ n, k: `vip${n}`, name, price, glyph, shape: SHAPES[(n * 5) % 17], c: [hsl(h, 90, 92), hsl(h, 80, 52), hsl((h + 20) % 360, 70, 14)], orn: ORNS[(n * 11) % 17] })
 }
+const MORE2: [number, string, string, number][] = [[101, "🪆", "Búp Bê Nga Hoàng Gia", 2080000000000], [102, "🐼", "Gấu Trúc Ngọc Bích", 2160000000000], [103, "🐨", "Gấu Koala Vàng", 2240000000000], [104, "🐻‍❄️", "Gấu Bắc Cực Kim Cương", 2320000000000], [105, "🦒", "Hươu Cao Cổ Hoàng Kim", 2400000000000], [106, "🦓", "Ngựa Vằn Bạch Ngọc", 2480000000000], [107, "🦘", "Chuột Túi Thần Tốc", 2560000000000], [108, "🦭", "Hải Cẩu Băng Tinh", 2640000000000], [109, "🐧", "Chim Cánh Cụt Hoàng Đế", 2720000000000], [110, "🦈", "Cá Mập Đại Dương", 2800000000000], [111, "🐙", "Bạch Tuộc Biển Sâu", 2880000000000], [112, "🦑", "Mực Khổng Lồ", 2960000000000], [113, "🦀", "Cua Hoàng Đế", 3040000000000], [114, "🦞", "Tôm Hùm Vàng", 3120000000000], [115, "🐡", "Cá Nóc Lấp Lánh", 3200000000000], [116, "🦋", "Bướm Thiên Đường", 3280000000000], [117, "🐞", "Bọ Rùa May Mắn", 3360000000000], [118, "🐝", "Ong Chúa Mật Vàng", 3440000000000], [119, "🐌", "Ốc Sên Ngọc Trai", 3520000000000], [120, "🦔", "Nhím Bạc", 3600000000000], [121, "🦦", "Rái Cá Vui Vẻ", 3680000000000], [122, "🦥", "Lười Thong Dong", 3760000000000], [123, "🐿️", "Sóc Vàng Tích Lộc", 3840000000000], [124, "🦫", "Hải Ly Xây Lâu", 3920000000000], [125, "🐫", "Lạc Đà Sa Mạc Vàng", 4000000000000], [126, "🦙", "Alpaca Bông Xù", 4080000000000], [127, "🐃", "Trâu Vàng Đồng Quê", 4160000000000], [128, "🐐", "Dê Núi Bạch Kim", 4240000000000], [129, "🐓", "Gà Trống Vàng", 4320000000000], [130, "🦆", "Vịt Vàng Hạnh Phúc", 4400000000000], [131, "🦃", "Gà Tây Lễ Hội", 4480000000000], [132, "🐈", "Mèo Hoàng Gia", 4560000000000], [133, "🐩", "Chó Poodle Kim Cương", 4640000000000], [134, "🐶", "Cún Con Đáng Yêu", 4720000000000], [135, "🐹", "Hamster Tinh Nghịch", 4800000000000], [136, "🐰", "Thỏ Bông Hồng", 4880000000000], [137, "🐸", "Ếch Hoàng Tử", 4960000000000], [138, "🐋", "Cá Voi Xanh", 5040000000000], [139, "🦏", "Tê Giác Thép", 5120000000000], [140, "🦛", "Hà Mã Vui Tươi", 5200000000000], [141, "🐗", "Heo Rừng Vàng", 5280000000000], [142, "🦬", "Bò Rừng Bison", 5360000000000], [143, "🦣", "Voi Ma Mút Băng Hà", 5440000000000], [144, "🎎", "Búp Bê Đôi Nhật Bản", 5520000000000], [145, "🎃", "Bí Ngô Thần Kỳ", 5600000000000], [146, "🤖", "Người Máy Kim Loại", 5680000000000], [147, "👾", "Quái Vật Vũ Trụ", 5760000000000], [148, "🎅", "Ông Già Noel", 5840000000000], [149, "🤶", "Bà Già Noel", 5920000000000], [150, "🧜", "Nàng Tiên Cá", 6000000000000], [151, "🧞", "Thần Đèn Ước Nguyện", 6080000000000], [152, "🧙", "Phù Thủy Phép Thuật", 6160000000000], [153, "🎭", "Mặt Nạ Kịch", 6240000000000], [154, "🎨", "Bảng Màu Họa Sĩ", 6320000000000], [155, "🎹", "Đàn Piano Pha Lê", 6400000000000], [156, "🎺", "Kèn Vàng Hoàng Gia", 6480000000000], [157, "🎷", "Kèn Saxophone Đêm", 6560000000000], [158, "🪘", "Trống Hội Làng", 6640000000000], [159, "🥇", "Huy Chương Vàng", 6720000000000], [160, "⚽", "Bóng Vàng Vô Địch", 6800000000000], [161, "🏀", "Bóng Rổ Ngôi Sao", 6880000000000], [162, "🎯", "Phi Tiêu Trúng Đích", 6960000000000], [163, "🎲", "Xúc Xắc May Mắn", 7040000000000], [164, "🃏", "Lá Bài Phép Thuật", 7120000000000], [165, "🕹️", "Máy Chơi Game Cổ", 7200000000000], [166, "📸", "Máy Ảnh Kỷ Niệm", 7280000000000], [167, "🔭", "Kính Thiên Văn", 7360000000000], [168, "🧭", "La Bàn Vàng", 7440000000000], [169, "⏳", "Đồng Hồ Cát Thời Gian", 7520000000000], [170, "🕰️", "Đồng Hồ Cổ Hoàng Cung", 7600000000000], [171, "🛎️", "Chuông Vàng Khách Quý", 7680000000000], [172, "🔔", "Chuông Chùa Ngân Vang", 7760000000000], [173, "🕯️", "Nến Thơm Lung Linh", 7840000000000], [174, "🍾", "Sâm Panh Mừng Công", 7920000000000], [175, "🥂", "Ly Rượu Chúc Mừng", 8000000000000], [176, "🍰", "Bánh Ngọt Hoàng Gia", 8080000000000], [177, "🍫", "Hộp Socola Tình Yêu", 8160000000000], [178, "🍭", "Kẹo Mút Cầu Vồng", 8240000000000], [179, "🍩", "Bánh Donut Vàng", 8320000000000], [180, "🍓", "Dâu Tây Ngọc Ngà", 8400000000000], [181, "🍒", "Anh Đào Đôi", 8480000000000], [182, "🍍", "Dứa Vàng Phát Tài", 8560000000000], [183, "🍇", "Chùm Nho Pha Lê", 8640000000000], [184, "🍣", "Mâm Sushi Thượng Hạng", 8720000000000], [185, "🥮", "Bánh Trung Thu Vàng", 8800000000000], [186, "🛕", "Đền Thiêng Cổ Kính", 8880000000000], [187, "🕌", "Thánh Đường Vàng", 8960000000000], [188, "⛲", "Đài Phun Nước Ngọc", 9040000000000], [189, "🎢", "Tàu Lượn Siêu Tốc", 9120000000000], [190, "🚂", "Đoàn Tàu Hơi Nước", 9200000000000], [191, "🚢", "Tàu Viễn Dương", 9280000000000], [192, "✈️", "Phi Cơ Hoàng Gia", 9360000000000], [193, "🚠", "Cáp Treo Mây Trời", 9440000000000], [194, "🛷", "Xe Trượt Tuyết Thần", 9520000000000], [195, "🎑", "Lễ Ngắm Trăng", 9600000000000], [196, "🗺️", "Bản Đồ Kho Báu", 9680000000000], [197, "🪄", "Đũa Phép Thần Tiên", 9760000000000], [198, "🌏", "Địa Cầu Ngọc Bích", 9840000000000], [199, "🌝", "Trăng Rằm Viên Mãn", 9920000000000], [200, "🏵️", "Đại Bảo Hoa Vô Cực", 10000000000000]]
+for (const r of MORE2) MORE.push(r)
+for (const [n, glyph, name, price] of MORE2) {
+  const h = (n * 47) % 360
+  VIP_GIFTS.push({ n, k: `vip${n}`, name, price, glyph, shape: SHAPES[(n * 5) % 17], c: [hsl(h, 90, 92), hsl(h, 80, 52), hsl((h + 20) % 360, 70, 14)], orn: ORNS[(n * 11) % 17] })
+}
 for (const [n, , name] of MORE) VIP_NAME[n] = name.split(' ').slice(0, 2).join(' ')
+/** Hình thật ở giữa huy chương (con vật, đồ vật, công trình…), mỗi quà VIP một hình riêng. */
+const PIC: Record<number, string> = {"4": "🏅", "5": "🎁", "6": "🛞", "7": "🌅", "8": "🔮", "9": "🏔️", "10": "🏆", "11": "🗝️", "12": "☸️", "13": "🦕", "14": "🐯", "15": "🦜", "16": "🐢", "17": "🦁", "18": "🦅", "19": "🪩", "20": "🍑", "21": "🏛️", "22": "🦌", "23": "💒", "24": "🪙", "25": "🍀", "26": "☁️", "27": "🌄", "28": "🎖️", "29": "🏠", "30": "🦪", "31": "🕊️", "32": "⛵", "33": "🌞", "34": "🎏", "35": "🤴", "36": "🗽", "37": "🐆", "38": "🌍", "39": "🗿", "40": "🐤", "41": "🐇", "42": "⭐", "43": "🦩", "44": "⚡", "45": "🌪️", "46": "🐦", "47": "🐳", "48": "🗻", "49": "🐬", "50": "🌺", "51": "🌷", "52": "🌻", "53": "🍁", "54": "⛄", "55": "🐂", "56": "💖", "57": "🤝", "58": "🎻", "59": "🦉", "60": "💌", "61": "🛡️", "62": "🎋", "63": "🐠", "64": "🏘️", "65": "🎊", "66": "🐷", "67": "🎐", "68": "🐏", "69": "🧨", "70": "🐕", "71": "🦖", "72": "🌲", "73": "🎇", "74": "🪅", "75": "🎀", "76": "👼", "77": "🏦", "78": "🦸", "79": "🦍", "80": "🐻", "81": "⚔️", "82": "🔆", "83": "🌙", "84": "🎪", "85": "🌇", "86": "🦊", "87": "🐊", "88": "🧘", "89": "☯️", "90": "💞", "91": "🧚", "92": "💘", "93": "💝", "94": "👸", "95": "🏞️", "96": "🌑", "97": "🌗", "98": "♾️", "99": "🧿", "100": "🔱"}
+for (const g of VIP_GIFTS) if (PIC[g.n]) g.glyph = PIC[g.n]
 // Mỗi mốc 10 cấp: huy chương bề thế hơn (khung lớn, hào quang hoặc vương miện).
 const DECADE: Record<number, [string, string, [string, string, string]]> = {
   30: ['sun12', 'rays', ['#eef2ff', '#4a5cff', '#0a0a3a']], 40: ['star8', 'rays', ['#fff3d6', '#ff9a3c', '#3a1a06']], 50: ['crystal', 'shards', ['#f0fbff', '#5fc8f0', '#063a5a']],
   60: ['flame', 'flames', ['#ffe6cc', '#ff4d00', '#4a0a00']], 70: ['diamond', 'lightning', ['#f2e6ff', '#9b4dff', '#1a0640']], 80: ['arch', 'clouds', ['#fffbe8', '#f0c040', '#5a4006']],
   90: ['circle', 'orbs9', ['#ffffff', '#30343c', '#000000']], 100: ['sun12', 'crown', ['#fffbe0', '#ffb000', '#2a0a3a']],
+  110: ['diamond', 'stars7', ['#e8f6ff', '#3aa8ff', '#0a3a7a']], 120: ['shield', 'petals', ['#ffe6ee', '#ff2e63', '#5a0420']], 130: ['lotus', 'waves', ['#e6fff0', '#18c070', '#04402a']],
+  140: ['crystal', 'shards', ['#f2e6ff', '#9b4dff', '#2a0a52']], 150: ['crest', 'coins', ['#fff7cf', '#ffb000', '#6e3f06']], 160: ['shell', 'orbs9', ['#ffffff', '#9aa8c0', '#2a3446']],
+  170: ['flame', 'flames', ['#ffe0e0', '#c8102e', '#2a0006']], 180: ['arch', 'wings', ['#ffffff', '#ffe9a8', '#b8862f']], 190: ['star8', 'lightning', ['#e6ecff', '#5a4dff', '#05021a']],
+  200: ['sun12', 'crown', ['#ffffff', '#ff2e63', '#2a0a3a']],
 }
 for (const g of VIP_GIFTS) if (DECADE[g.n]) { const [shape, orn, c] = DECADE[g.n]; g.shape = shape; g.orn = orn; g.c = c }
-export const VIP_SETS: Record<number, string> = { 30: 'Tinh Hà', 40: 'Nhật Nguyệt', 50: 'Băng Tuyết', 60: 'Hỏa Diệm', 70: 'Lôi Điện', 80: 'Cửu Thiên', 90: 'Hỗn Độn', 100: 'Vô Cực' }
+export const VIP_SETS: Record<number, string> = { 30: 'Tinh Hà', 40: 'Nhật Nguyệt', 50: 'Băng Tuyết', 60: 'Hỏa Diệm', 70: 'Lôi Điện', 80: 'Cửu Thiên', 90: 'Hỗn Độn', 100: 'Vô Cực',
+  110: 'Thiên Thanh', 120: 'Hồng Ngọc', 130: 'Lục Bảo', 140: 'Tử Tinh', 150: 'Kim Long', 160: 'Bạch Kim', 170: 'Huyết Nguyệt', 180: 'Thiên Sứ', 190: 'Tinh Không', 200: 'Vĩnh Hằng' }
 export const VIP_GIFT = Object.fromEntries(VIP_GIFTS.map((g) => [g.k, g])) as Record<string, VipGift>
 
 const pts = (n: number, r: number, cx: number, cy: number, rot = -Math.PI / 2) => Array.from({ length: n }, (_, i) => [cx + Math.cos(rot + i * 2 * Math.PI / n) * r, cy + Math.sin(rot + i * 2 * Math.PI / n) * r])
@@ -110,7 +124,7 @@ export function vipSvg(k: string, size = 64) {
 <path d="${SHAPE[g.shape]}" fill="url(#${id}b)" stroke="url(#${id}c)" stroke-width="3.4" stroke-linejoin="round"/>
 <path d="${SHAPE[g.shape]}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1" transform="translate(50 50) scale(.86) translate(-50 -50)"/>
 ${cjk ? `<text x="50" y="62" text-anchor="middle" font-size="34" font-weight="900" font-family="'Noto Serif CJK SC','Songti SC',serif" fill="#fff7cf" stroke="${d}" stroke-width="1.6" paint-order="stroke">${g.glyph}</text>`
-    : `<text x="50" y="62" text-anchor="middle" font-size="32">${g.glyph}</text>`}
+    : `<text x="50" y="64" text-anchor="middle" font-size="40">${g.glyph}</text>`}
 ${back ? '' : ORN(g.orn, g.c)}
 <path d="M28 84h44l-4 8H32Z" fill="url(#${id}c)"/><text x="50" y="91" text-anchor="middle" font-size="7.5" font-weight="900" fill="#4e0912" font-family="system-ui">VIP ${g.n}</text>
 </svg>`
@@ -124,8 +138,36 @@ export function VipTag({ n, small }: { n: number; small?: boolean }) {
 }
 
 // ---------- Viền avatar: mỗi mã một kiểu vẽ ----------
-export const FRAME_NAME: Record<number, string> = { 0: 'Mặc định', 4: 'Ngọc Bích', 6: 'Kim Long', 8: 'Kỳ Lân', 10: 'Thần Thoại', 102: 'Lưu Ly VIP 2', 110: 'Hoàng Kim', 111: 'Bạch Ngọc', 112: 'Hồng Liên', 113: 'Thanh Long', 114: 'Bạch Hổ', 115: 'Chu Tước', 116: 'Huyền Vũ', 117: 'Lân Ngọc', 118: 'Kim Phụng', 119: 'Cửu Long', 120: 'Chí Tôn', 130: 'Tinh Hà', 140: 'Nhật Nguyệt', 150: 'Băng Tuyết', 160: 'Hỏa Diệm', 170: 'Lôi Điện', 180: 'Cửu Thiên', 190: 'Hỗn Độn', 200: 'Vô Cực' }
+export const FRAME_NAME: Record<number, string> = { 0: 'Mặc định', 4: 'Ngọc Bích', 6: 'Kim Long', 8: 'Kỳ Lân', 10: 'Thần Thoại', 102: 'Lưu Ly VIP 2', 110: 'Hoàng Kim', 111: 'Bạch Ngọc', 112: 'Hồng Liên', 113: 'Thanh Long', 114: 'Bạch Hổ', 115: 'Chu Tước', 116: 'Huyền Vũ', 117: 'Lân Ngọc', 118: 'Kim Phụng', 119: 'Cửu Long', 120: 'Chí Tôn', 130: 'Tinh Hà', 140: 'Nhật Nguyệt', 150: 'Băng Tuyết', 160: 'Hỏa Diệm', 170: 'Lôi Điện', 180: 'Cửu Thiên', 190: 'Hỗn Độn', 200: 'Vô Cực', 210: 'Thiên Thanh', 220: 'Hồng Ngọc', 230: 'Lục Bảo', 240: 'Tử Tinh', 250: 'Kim Long', 260: 'Bạch Kim', 270: 'Huyết Nguyệt', 280: 'Thiên Sứ', 290: 'Tinh Không', 300: 'Vĩnh Hằng' }
 const ring = (r: number, w: number, stroke: string, extra = '') => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" ${extra}/>`
+/** Viền avatar bộ VIP 110–200 (mã 210–300): mỗi bộ một màu và một kiểu hoạ tiết riêng. */
+const SET2: Record<number, { c: string[]; m: string }> = {
+  210: { c: ['#e8f6ff', '#3aa8ff', '#0a3a7a'], m: 'gems' }, 220: { c: ['#ffe6ee', '#ff2e63', '#5a0420'], m: 'hearts' },
+  230: { c: ['#e6fff0', '#18c070', '#04402a'], m: 'leaves' }, 240: { c: ['#f2e6ff', '#9b4dff', '#2a0a52'], m: 'crystals' },
+  250: { c: ['#fff7cf', '#ffb000', '#6e3f06'], m: 'scales' }, 260: { c: ['#ffffff', '#c9d6ea', '#5a6a8a'], m: 'pearls' },
+  270: { c: ['#ffe0e0', '#c8102e', '#2a0006'], m: 'moons' }, 280: { c: ['#ffffff', '#ffe9a8', '#e0a42c'], m: 'feathers' },
+  290: { c: ['#e6ecff', '#5a4dff', '#05021a'], m: 'comets' }, 300: { c: ['#ffffff', '#ff2e63', '#ffd56a', '#7ee2a8', '#6fb6ff', '#d78bff'], m: 'eternal' },
+}
+function frame2(code: number) {
+  const S = SET2[code]; if (!S) return null
+  const P = (n: number, r: number, rot = -Math.PI / 2) => pts(n, r, 50, 50, rot)
+  const id = `g${code}`, [a, b, d] = S.c
+  const defs = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${S.c.map((c, i) => `<stop offset="${i / (S.c.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
+  let body = ring(44, 6, `url(#${id})`) + ring(44, 1.2, '#fff', 'opacity=".7"'), spin = ''
+  switch (S.m) {
+    case 'gems': spin = P(10, 45).map(([x, y], i) => `<path d="M${x} ${y - 5}l4 5-4 5-4-5Z" fill="${i % 2 ? a : b}" stroke="#fff" stroke-width=".8"/>`).join(''); break
+    case 'hearts': spin = P(12, 45).map(([x, y], i) => `<path d="M${x} ${y + 3}c-6-4-6-9-3-9 1.6 0 3 1.4 3 2.6 0-1.2 1.4-2.6 3-2.6 3 0 3 5-3 9Z" fill="${i % 2 ? '#fff' : b}"/>`).join(''); break
+    case 'leaves': body += P(16, 46).map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="6" fill="${i % 2 ? a : b}" transform="rotate(${i * 22.5 + 30} ${x} ${y})"/>`).join(''); break
+    case 'crystals': spin = P(8, 46).map(([x, y], i) => `<path d="M${x} ${y - 8}l3 6v6l-3 3-3-3v-6Z" fill="${i % 2 ? a : b}" stroke="#fff" stroke-width=".7" transform="rotate(${i * 45} ${x} ${y})"/>`).join(''); break
+    case 'scales': body += P(20, 44).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${b}" stroke="${a}" stroke-width="1"/>`).join('') + `<text x="50" y="11" text-anchor="middle" font-size="15">🐲</text>`; break
+    case 'pearls': body += P(24, 45).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 2.4 : 3.6}" fill="#fff" stroke="${b}" stroke-width=".8"/>`).join(''); break
+    case 'moons': spin = P(6, 46).map(([x, y]) => `<path d="M${x + 3} ${y - 5}a6 6 0 1 0 0 10 4.6 4.6 0 1 1 0-10Z" fill="${b}" stroke="${a}" stroke-width=".8"/>`).join(''); body = ring(44, 6, d) + ring(44, 2, b); break
+    case 'feathers': body += [0, 1].map((s) => `<g transform="translate(${s ? 100 : 0} 0) scale(${s ? -1 : 1} 1)">${Array.from({ length: 6 }, (_, i) => `<ellipse cx="${8 - i * .6}" cy="${26 + i * 9}" rx="11" ry="3.2" fill="${i % 2 ? '#fff' : b}" stroke="${d}" stroke-width=".5" transform="rotate(${-30 + i * 12} ${8 - i * .6} ${26 + i * 9})"/>`).join('')}</g>`).join('') + `<circle cx="50" cy="2" r="6" fill="none" stroke="${b}" stroke-width="2"/>`; break
+    case 'comets': spin = P(5, 45).map(([x, y], i) => `<g transform="rotate(${i * 72 + 20} ${x} ${y})"><path d="M${x} ${y}l-14 -2 14 -2Z" fill="${a}" opacity=".7"/><circle cx="${x}" cy="${y - 2}" r="3" fill="#fff"/></g>`).join(''); body = ring(44, 6, d) + ring(44, 2, b); break
+    case 'eternal': spin = Array.from({ length: 48 }, (_, i) => `<path d="M50 -5l1.2 9h-2.4Z" fill="${S.c[1 + (i % 5)]}" transform="rotate(${i * 7.5} 50 50)"/>`).join(''); body = ring(45, 8, `url(#${id})`) + ring(39, 2, '#fff') + ring(50, 1.5, '#fff', 'opacity=".6"') + P(16, 45).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="${S.c[1 + (i % 5)]}" stroke-width="1"/>`).join('') + `<text x="50" y="10" text-anchor="middle" font-size="20">👑</text>`; break
+  }
+  return { defs, body, spin }
+}
 export function frameSvg(code: number) {
   const P = (n: number, r: number, rot = -Math.PI / 2) => pts(n, r, 50, 50, rot)
   const grad = (id: string, stops: string[]) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
@@ -155,7 +197,7 @@ export function frameSvg(code: number) {
     case 180: body = ring(44, 4, '#fff2b8') + P(9, 46).map(([x, y]) => `<g fill="#fff"><circle cx="${x}" cy="${y}" r="4"/><circle cx="${x - 3.6}" cy="${y + 1.4}" r="2.8"/><circle cx="${x + 3.6}" cy="${y + 1.4}" r="2.8"/></g>`).join('') + [0, 1].map((m) => `<path d="M6 50c-8-10-6-22 4-26-2 8 0 14 6 18" fill="#fff2b8" stroke="#e0a42c" ${m ? 'transform="translate(100 0) scale(-1 1)"' : ''}/>`).join(''); break
     case 190: spin = `<path d="M50 4a46 46 0 0 1 0 92a23 23 0 0 1 0-46a23 23 0 0 0 0-46Z" fill="#14031f" stroke="#ff2e63" stroke-width="2" opacity=".55"/><circle cx="50" cy="27" r="4" fill="#fff"/><circle cx="50" cy="73" r="4" fill="#14031f" stroke="#fff"/>`; body = ring(46, 3, '#ff2e63') + ring(42, 1.5, '#fff'); break
     case 200: defs = grad('f200', ['#ff2e63', '#ffd56a', '#7ee2a8', '#6fb6ff', '#d78bff', '#ff2e63']); spin = Array.from({ length: 36 }, (_, i) => `<path d="M50 -3l1.4 8h-2.8Z" fill="${['#ff2e63', '#ffd56a', '#7ee2a8', '#6fb6ff', '#d78bff', '#fff'][i % 6]}" transform="rotate(${i * 10} 50 50)"/>`).join('') + P(8, 50).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join(''); body = ring(44, 7, 'url(#f200)') + ring(39, 2, '#fff') + P(12, 44).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#fff" stroke="#ff2e63" stroke-width=".8"/>`).join('') + `<text x="50" y="12" text-anchor="middle" font-size="19">👑</text>`; break
-    default: return ''
+    default: { const f = frame2(code); if (!f) return ''; defs = f.defs; body = f.body; spin = f.spin }
   }
   return `<svg viewBox="-6 -6 112 112" width="100%" height="100%" style="position:absolute;inset:-6%;width:112%;height:112%;overflow:visible" aria-hidden="true"><defs>${defs}</defs>${spin ? `<g class="charm-spin" style="transform-origin:50px 50px">${spin}</g>` : ''}${body}</svg>`
 }
@@ -189,6 +231,16 @@ export const BUBBLE: Record<number, BubbleSkin> = {
   180: { name: 'Cửu Thiên', style: { background: 'linear-gradient(180deg,#ffffff,#fff2b8)', color: '#5a3a06', boxShadow: '0 0 0 2px #e0a42c, 0 0 16px #fff8', borderRadius: '24px' }, icon: '☁️', cls: 'bub-dark' },
   190: { name: 'Hỗn Độn', style: { background: 'linear-gradient(90deg,#000 0 50%,#2a0410 50%)', border: '2px solid #ff2e63', boxShadow: '0 0 14px #ff2e6388' }, icon: '☯️' },
   200: { name: 'Vô Cực', style: { background: 'linear-gradient(#0a0214e6,#0a0214e6) padding-box, conic-gradient(from 0deg,#ff2e63,#ffd56a,#7ee2a8,#6fb6ff,#d78bff,#ff2e63) border-box', border: '3px solid transparent', boxShadow: '0 0 24px #ffd56a88, 0 0 40px #ff2e6355' }, icon: '♾️', cls: 'bub-shine' },
+  210: { name: 'Thiên Thanh', style: { background: 'linear-gradient(135deg,#0a3a7a,#3aa8ff)', boxShadow: '0 0 0 1.5px #e8f6ff, 0 0 14px #3aa8ff88' }, icon: '💠', cls: 'bub-shine' },
+  220: { name: 'Hồng Ngọc', style: { background: 'linear-gradient(135deg,#ff2e63,#ff8ab0)', boxShadow: '0 0 0 1.5px #ffe6ee, 0 0 14px #ff2e6388', borderRadius: '20px 20px 20px 6px' }, icon: '💗', cls: 'bub-shine' },
+  230: { name: 'Lục Bảo', style: { background: 'linear-gradient(135deg,#04402a,#18c070)', boxShadow: '0 0 0 1.5px #e6fff0' }, icon: '🍃' },
+  240: { name: 'Tử Tinh', style: { background: 'linear-gradient(135deg,#2a0a52,#9b4dff)', border: '2px solid #f2e6ff', boxShadow: '0 0 14px #9b4dff99' }, icon: '🔮', cls: 'bub-shine' },
+  250: { name: 'Kim Long', style: { background: 'linear-gradient(180deg,#fff7cf,#ffb000 60%,#b8760a)', color: '#3a1a00', boxShadow: '0 0 0 2px #6e3f06, 0 0 16px #ffb00099' }, icon: '🐲', cls: 'bub-dark bub-shine' },
+  260: { name: 'Bạch Kim', style: { background: 'linear-gradient(135deg,#ffffff,#c9d6ea 60%,#8a9ab8)', color: '#1a2436', boxShadow: '0 0 0 1.5px #fff, 0 0 12px #c9d6eacc' }, icon: '🤍', cls: 'bub-dark bub-shine' },
+  270: { name: 'Huyết Nguyệt', style: { background: 'radial-gradient(circle at 85% 20%,#ff4d4d 0 10px,#0000 11px),linear-gradient(90deg,#2a0006,#6a0a14)', border: '2px solid #c8102e', boxShadow: '0 0 14px #c8102e88' }, icon: '🌘' },
+  280: { name: 'Thiên Sứ', style: { background: 'linear-gradient(180deg,#ffffff,#fff6d6)', color: '#6e4a06', boxShadow: '0 0 0 2px #ffe9a8, 0 0 20px #ffffffaa', borderRadius: '26px' }, icon: '🪽', cls: 'bub-dark' },
+  290: { name: 'Tinh Không', style: { background: 'radial-gradient(circle,#fff 1px,#0000 1.5px) 0 0/10px 12px, linear-gradient(90deg,#05021a,#2a1a8a)', border: '2px solid #5a4dff', boxShadow: '0 0 16px #5a4dffaa' }, icon: '☄️', cls: 'bub-shine' },
+  300: { name: 'Vĩnh Hằng', style: { background: 'linear-gradient(#14031fe6,#14031fe6) padding-box, conic-gradient(from 90deg,#ffffff,#ff2e63,#ffd56a,#7ee2a8,#6fb6ff,#d78bff,#ffffff) border-box', border: '3px solid transparent', boxShadow: '0 0 28px #ffffffaa, 0 0 44px #ffd56a77' }, icon: '👑', cls: 'bub-shine' },
 }
 export const VIP_BG: Record<number, { name: string; bg: string; deco: string }> = {
   130: { name: 'Tinh Hà (VIP 30)', bg: 'radial-gradient(circle,#fff 1px,#0000 1.5px) 0 0/23px 29px,radial-gradient(60% 40% at 30% 20%,#3a5aff55,#0000),linear-gradient(#020414,#0a1440 60%,#1a0a3a)', deco: '✨ 🌌 ✨' },
@@ -199,5 +251,15 @@ export const VIP_BG: Record<number, { name: string; bg: string; deco: string }> 
   180: { name: 'Cửu Thiên (VIP 80)', bg: 'radial-gradient(70% 40% at 50% 0,#fff8,#0000),linear-gradient(#4a8ad0,#8ab6e0 50%,#d8b860)', deco: '☁️ 🏯 ☁️' },
   190: { name: 'Hỗn Độn (VIP 90)', bg: 'conic-gradient(from 0deg at 50% 30%,#000,#2a0410,#000,#14031f,#000),#000', deco: '☯️ 🌀 ☯️' },
   200: { name: 'Vô Cực (VIP 100)', bg: 'radial-gradient(60% 40% at 50% 20%,#ffd56a44,#0000),conic-gradient(from 0deg at 50% 30%,#ff2e6333,#ffd56a33,#7ee2a833,#6fb6ff33,#d78bff33,#ff2e6333),#05020d', deco: '👑 ♾️ 👑' },
+  210: { name: 'Thiên Thanh (VIP 110)', bg: 'radial-gradient(70% 40% at 50% 0,#3aa8ff55,#0000),linear-gradient(#020a20,#0a3a7a)', deco: '💠 🌊 💠' },
+  220: { name: 'Hồng Ngọc (VIP 120)', bg: 'radial-gradient(circle,#ff8ab066 2px,#0000 3px) 0 0/40px 46px,linear-gradient(#2a0012,#7a0a30)', deco: '💗 🌹 💗' },
+  230: { name: 'Lục Bảo (VIP 130)', bg: 'radial-gradient(60% 40% at 50% 100%,#18c07066,#0000),linear-gradient(#021a10,#064a30)', deco: '🍃 🌿 🍃' },
+  240: { name: 'Tử Tinh (VIP 140)', bg: 'conic-gradient(from 0deg at 50% 40%,#2a0a52,#5a1aa0,#2a0a52,#1a0640,#2a0a52)', deco: '🔮 💜 🔮' },
+  250: { name: 'Kim Long (VIP 150)', bg: 'radial-gradient(80% 50% at 50% 30%,#ffb00055,#0000),repeating-linear-gradient(45deg,#3a1a00 0 14px,#4a2200 14px 28px)', deco: '🐲 💰 🐲' },
+  260: { name: 'Bạch Kim (VIP 160)', bg: 'linear-gradient(160deg,#1a2436,#5a6a8a 50%,#1a2436)', deco: '🤍 ✨ 🤍' },
+  270: { name: 'Huyết Nguyệt (VIP 170)', bg: 'radial-gradient(circle 46px at 80% 12%,#ff4d4d,#c8102e 70%,#0000 74%),linear-gradient(#0a0002,#3a0008)', deco: '🌘 🦇 🌘' },
+  280: { name: 'Thiên Sứ (VIP 180)', bg: 'radial-gradient(60% 40% at 50% 10%,#ffffff,#fff6d6 40%,#0000 70%),linear-gradient(#e0c890,#8a6a30)', deco: '🪽 😇 🪽' },
+  290: { name: 'Tinh Không (VIP 190)', bg: 'radial-gradient(circle,#fff 1px,#0000 1.5px) 0 0/19px 23px,radial-gradient(circle,#aab4ff 1px,#0000 1.6px) 7px 9px/31px 37px,linear-gradient(#02010a,#1a1050)', deco: '☄️ 🌌 ☄️' },
+  300: { name: 'Vĩnh Hằng (VIP 200)', bg: 'radial-gradient(50% 35% at 50% 20%,#ffffff55,#0000),conic-gradient(from 0deg at 50% 30%,#ff2e6344,#ffd56a44,#7ee2a844,#6fb6ff44,#d78bff44,#ff2e6344),#0a0214', deco: '👑 ♾️ 👑' },
 }
 export const VIP1_BG = { name: 'Hoàng Cung Đêm Hội (VIP 1)', bg: 'radial-gradient(50% 30% at 50% 100%,#ffd56a66,#0000),repeating-linear-gradient(90deg,#0000 0 46px,#ffd56a14 46px 48px),linear-gradient(#1a0420,#5a0a2a 55%,#8a1a1a)', deco: '🏮 🏯 🏮' }

@@ -40,12 +40,31 @@ function buzz(b: Burst) {
 export function GiftBurst() {
   const b = useBurst((s) => s.queue[0]), pop = useBurst((s) => s.pop)
   useEffect(() => { if (b) buzz(b) }, [b])
+  const [big, setBig] = useState<{ id: number; r: number } | null>(null)
+  useEffect(() => {
+    if (!b) return
+    const g = b.item ? GIFT[b.item] : undefined, r = g ? b.amount / (g.price * Math.max(1, b.qty)) : 0
+    if (r < .9) return
+    const t = setTimeout(() => setBig({ id: b.id, r }), VIP_GIFT[b.item ?? ''] ? 3000 : 1900), t2 = setTimeout(() => setBig(null), (VIP_GIFT[b.item ?? ''] ? 3000 : 1900) + 1500)
+    return () => { clearTimeout(t); clearTimeout(t2); setBig(null) }
+  }, [b])
   if (!b) return null
-  if (b.item && VIP_GIFT[b.item]) return <RecipeView key={b.id} b={b} done={pop} vip />
-  return CUSTOM.includes(b.item ?? '') || !b.item || !GIFT[b.item] ? <BurstView key={b.id} b={b} done={pop} /> : <RecipeView key={b.id} b={b} done={pop} />
+  const flash = big && b && big.id === b.id ? <BigWin r={big.r} /> : null
+  if (b.item && VIP_GIFT[b.item]) return <>{<RecipeView key={b.id} b={b} done={pop} vip />}{flash}</>
+  return <>{CUSTOM.includes(b.item ?? '') || !b.item || !GIFT[b.item] ? <BurstView key={b.id} b={b} done={pop} /> : <RecipeView key={b.id} b={b} done={pop} />}{flash}</>
 }
 
 const CUSTOM = ['mai', 'banh', 'lixi', 'phao', 'rong']
+/** Nổ to (từ 90% giá quà): loé sáng vàng, sóng sáng lan ra và chữ lớn; thay cho rung trên máy không rung được. */
+function BigWin({ r }: { r: number }) {
+  const text = r >= 3.5 ? 'SIÊU NỔ!!' : r >= 2 ? 'NỔ TO!' : r >= 1 ? 'NỔ ĐẸP!' : 'NỔ!'
+  return (
+    <div className="bigwin pointer-events-none fixed inset-0 z-[85]" aria-hidden>
+      <div className="bigwin-flash" /><div className="bigwin-ring" /><div className="bigwin-ring bigwin-ring2" />
+      <b className="bigwin-text" style={{ fontSize: r >= 3.5 ? 'clamp(46px,15vw,96px)' : r >= 2 ? 'clamp(40px,13vw,84px)' : 'clamp(34px,11vw,70px)' }}>{text}</b>
+    </div>
+  )
+}
 /** Các món còn lại: hiệu ứng riêng theo công thức của từng món. */
 function RecipeView({ b, done, vip }: { b: Burst; done: () => void; vip?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
@@ -61,7 +80,7 @@ function BurstView({ b, done }: { b: Burst; done: () => void }) {
   const [sky, setSky] = useState(false), [shake, setShake] = useState(false)
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const c = cv.current!, ctx = c.getContext('2d')!, W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1)
+    const c = cv.current!, ctx = c.getContext('2d')!, W = innerWidth, H = innerHeight, dpr = Math.min(innerWidth < 600 ? 1.5 : 2, devicePixelRatio || 1)
     c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     let parts: Part[] = [], raf = 0, alive = true
     const timers: number[] = [], later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms))
@@ -82,8 +101,8 @@ function BurstView({ b, done }: { b: Burst; done: () => void }) {
         else if (p.type === 'leaf') { ctx.fillStyle = p.color; ctx.fillRect(-p.s, -p.s * .35, p.s * 2, p.s * .7) }
         else if (p.type === 'note') { ctx.fillStyle = p.color; ctx.fillRect(-p.s, -p.s * .5, p.s * 2, p.s); ctx.strokeStyle = '#fff6'; ctx.strokeRect(-p.s * .8, -p.s * .32, p.s * 1.6, p.s * .64) }
         else if (p.type === 'emoji') { ctx.font = `${p.s * 2}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.color, 0, 0) }
-        else if (p.type === 'spark') { ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 7); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fill() }
-        else if (p.type === 'shell') { ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fillStyle = '#fff2b8'; ctx.shadowColor = '#ffd56a'; ctx.shadowBlur = 14; ctx.fill(); if (p.vy >= -1 && !p.done) { p.done = true; p.life = 0; burst(p.x, p.y, p.color) } }
+        else if (p.type === 'spark') { ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 7); ctx.fillStyle = p.color; ctx.fill() }
+        else if (p.type === 'shell') { ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fillStyle = '#fff2b8'; ctx.fill(); if (p.vy >= -1 && !p.done) { p.done = true; p.life = 0; burst(p.x, p.y, p.color) } }
         ctx.restore()
       }
       raf = requestAnimationFrame(draw)

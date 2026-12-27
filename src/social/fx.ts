@@ -15,7 +15,7 @@ const COL={coin:['#ffd56a'],petal:['#ffb3c7','#ffcf2e'],heart:['#ff4d6d','#ff9ad
 let stage,cv,ctx,hero,amt,bgEl;
 let parts=[],raf=0,timers=[],W,H,shakeT=0,curG=null,curType='coin',alive=false;
 const R=(a,b)=>a+Math.random()*(b-a), later=(ms,f)=>timers.push(setTimeout(f,ms));
-function P(o){parts.push(Object.assign({x:W/2,y:H*.42,vx:0,vy:0,g:0,dr:1,life:1,dec:.01,rot:0,vr:0,s:10,t:curType,c:'#ffd56a',sw:0,k:0},o))}
+function P(o){if(parts.length>600)parts.shift();parts.push(Object.assign({x:W/2,y:H*.42,vx:0,vy:0,g:0,dr:1,life:1,dec:.01,rot:0,vr:0,s:10,t:curType,c:'#ffd56a',sw:0,k:0},o))}
 function col(t){const c=COL[t];return c.length?c[Math.floor(Math.random()*c.length)]:'#fff'}
 function spray(n,x,y,t=curType,sp=[3,9]){for(let i=0;i<n;i++){const a=R(0,6.28),v=R(sp[0],sp[1]);P({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,g:.2,dr:.985,rot:R(0,6),vr:R(-.2,.2),s:R(6,13),t,c:col(t),dec:R(.006,.012)})}}
 function rainP(n,dur,t=curType){for(let i=0;i<n;i++)later(R(0,dur),()=>P({x:R(0,W),y:-20,vx:R(-.6,.6),vy:R(2,5),g:.08,rot:R(0,6),vr:R(-.1,.1),sw:t==='petal'||t==='snow'||t==='leaf'?R(.4,1.2):0,s:R(7,14),t,c:col(t),dec:.0035}))}
@@ -24,7 +24,7 @@ function drawP(p){ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.6));
  case'petal':for(let i=0;i<5;i++){ctx.rotate(1.2566);ctx.fillStyle=p.c;ctx.beginPath();ctx.ellipse(0,-s*.55,s*.32,s*.55,0,0,7);ctx.fill()}break;
  case'heart':ctx.fillStyle=p.c;ctx.beginPath();ctx.moveTo(0,s*.35);ctx.bezierCurveTo(s,-s*.4,s*.4,-s,0,-s*.35);ctx.bezierCurveTo(-s*.4,-s,-s,-s*.4,0,s*.35);ctx.fill();break;
  case'star':ctx.fillStyle=p.c;ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?s*.45:s;ctx.lineTo(Math.cos(i*.628)*r,Math.sin(i*.628)*r)}ctx.fill();break;
- case'spark':case'ember':ctx.globalCompositeOperation='lighter';ctx.fillStyle=p.c;ctx.shadowColor=p.c;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,s*.25,0,7);ctx.fill();break;
+ case'spark':case'ember':ctx.globalCompositeOperation='lighter';ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(0,0,s*.25,0,7);ctx.fill();break;
  case'confetti':ctx.fillStyle=p.c;ctx.fillRect(-s*.5,-s*.25,s,s*.5);break;
  case'emoji':ctx.font=s*2+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(curG.e,0,0);break;
  case'bubble':ctx.strokeStyle='#bfe9ffcc';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,s,0,7);ctx.stroke();ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(-s*.35,-s*.35,s*.25,0,7);ctx.fill();break;
@@ -33,8 +33,8 @@ function drawP(p){ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.6));
  case'diamond':ctx.fillStyle=p.c;ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.7,0);ctx.lineTo(0,s);ctx.lineTo(-s*.7,0);ctx.fill();break;
  case'leaf':ctx.fillStyle=p.c;ctx.beginPath();ctx.ellipse(0,0,s*.4,s,0,0,7);ctx.fill();break;
  case'ring':ctx.strokeStyle=p.c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,s*(2-p.life)*1.4,0,7);ctx.stroke();break;
- case'bolt':ctx.strokeStyle=p.c;ctx.lineWidth=2.5;ctx.shadowColor=p.c;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(0,-s*1.4);ctx.lineTo(s*.4,-s*.2);ctx.lineTo(-s*.3,s*.1);ctx.lineTo(0,s*1.4);ctx.stroke();break;
- case'shell':ctx.globalCompositeOperation='lighter';ctx.fillStyle='#fff2b8';ctx.shadowColor='#ffd56a';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();if(p.vy>-1&&!p.k){p.k=1;p.life=0;spray(50,p.x,p.y,'spark',[2,5]);if(Math.random()<.6)spray(8,p.x,p.y)}break;
+ case'bolt':ctx.strokeStyle=p.c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,-s*1.4);ctx.lineTo(s*.4,-s*.2);ctx.lineTo(-s*.3,s*.1);ctx.lineTo(0,s*1.4);ctx.stroke();break;
+ case'shell':ctx.globalCompositeOperation='lighter';ctx.fillStyle='#fff2b8';ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();if(p.vy>-1&&!p.k){p.k=1;p.life=0;spray(50,p.x,p.y,'spark',[2,5]);if(Math.random()<.6)spray(8,p.x,p.y)}break;
  case'shock':ctx.strokeStyle=p.c;ctx.globalAlpha=p.life;ctx.lineWidth=6*p.life;ctx.beginPath();ctx.arc(0,0,(1-p.life)*Math.max(W,H)*.7,0,7);ctx.stroke();break;
  case'pillar':ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(0,-H,0,0);gr.addColorStop(0,'#0000');gr.addColorStop(1,p.c);ctx.fillStyle=gr;ctx.globalAlpha=p.life*.7;ctx.fillRect(-s,-H,s*2,H*1.2);break;
  case'arc':ctx.globalAlpha=Math.min(1,p.life);['#ff4d6d','#ff9a3c','#ffd56a','#7ee2a8','#6fb6ff','#d78bff'].forEach((c,i)=>{ctx.strokeStyle=c;ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,W*.45-i*9,Math.PI,0);ctx.stroke()});break;
@@ -65,7 +65,7 @@ export function runFx(root, k, amount, qty, done) {
   stage = root; bgEl = root.children[0]; cv = root.children[1]; ctx = cv.getContext('2d'); hero = root.children[2]; amt = root.children[3]
   const [b, e, p, f] = RECIPE[idx], t = tier(g.p), big = t >= 5, giant = t === 6
   curG = g; curType = PART[p]; alive = true; parts = []; timers = []; shakeT = 0
-  W = innerWidth; H = innerHeight; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  W = innerWidth; H = innerHeight; const dpr = Math.min(W < 600 ? 1.5 : 2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   bgEl.style.background = BGCSS[BG[b]]; hero.textContent = g.e; hero.style.fontSize = (giant ? 170 : big ? 145 : t >= 3 ? 120 : 100) + 'px'
   amt.textContent = '+' + Number(amount).toLocaleString('vi-VN') + ' xu'
   if (qty > 1) root.children[4].textContent = '×' + qty

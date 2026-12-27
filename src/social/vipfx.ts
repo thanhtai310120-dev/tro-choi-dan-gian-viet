@@ -23,12 +23,12 @@ export function runVipFx(root, k, amount, qty, done) {
   <div class="vf-amt fx-amt" style="top:70%"></div>${qty > 1 ? `<b class="fx-qty" style="top:30%;margin-left:80px">×${qty}</b>` : ''}`
   const bg = root.querySelector('.vf-bg'), rays = root.querySelector('.vf-rays'), cv = root.querySelector('canvas'), hero = root.querySelector('.vf-hero'), ban = root.querySelector('.vf-ban'), amt = root.querySelector('.vf-amt'), qb = root.querySelector('.fx-qty')
   amt.textContent = '+' + Number(amount).toLocaleString('vi-VN') + ' xu'
-  const ctx = cv.getContext('2d'), W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1)
+  const ctx = cv.getContext('2d'), W = innerWidth, H = innerHeight, dpr = Math.min(W < 600 ? 1.5 : 2, devicePixelRatio || 1)
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   const CX = W / 2, CY = H * .42
   let parts = [], raf = 0, alive = true, shake = 0
   const timers = [], later = (ms, f) => timers.push(setTimeout(() => alive && f(), ms))
-  const P = (o) => parts.push(Object.assign({ x: CX, y: CY, vx: 0, vy: 0, g: 0, dr: 1, life: 1, dec: .01, rot: 0, vr: 0, s: 4, t: 'spark', c: L, k: 0 }, o))
+  const P = (o) => { if (parts.length > 700) parts.shift(); const p = Object.assign({ x: CX, y: CY, vx: 0, vy: 0, g: 0, dr: 1, life: 1, dec: .01, rot: 0, vr: 0, s: 4, t: 'spark', c: L, k: 0 }, o); parts.push(p); return p }
   const heroAt = (x, y, sc = 1, rot = 0, op = 1) => { hero.style.opacity = op; hero.style.transform = `translate(${x - 110}px,${y - 110}px) scale(${sc}) rotate(${rot}deg)` }
   const anim = (dur, f, end) => { const t0 = performance.now(); const st = (now) => { if (!alive) return; const q = Math.min(1, (now - t0) / dur); f(q); if (q < 1) requestAnimationFrame(st); else end && end() }; requestAnimationFrame(st) }
   const ease = (q) => 1 - (1 - q) ** 3
@@ -50,12 +50,12 @@ export function runVipFx(root, k, amount, qty, done) {
       case 'star': ctx.fillStyle = p.c; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s * .42 : s; ctx.lineTo(Math.cos(i * .628 - 1.57) * r, Math.sin(i * .628 - 1.57) * r) } ctx.fill(); break
       case 'confetti': ctx.fillStyle = p.c; ctx.fillRect(-s * .6, -s * .25, s * 1.2, s * .5); break
       case 'drop': ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * .7, s * .3, 0, s * .8); ctx.quadraticCurveTo(-s * .7, s * .3, 0, -s); ctx.fill(); break
-      case 'slash': ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * p.life; ctx.shadowColor = M; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(-s, -s * .2); ctx.quadraticCurveTo(0, s * .3, s, -s * .2); ctx.stroke(); break
-      case 'bolt': ctx.strokeStyle = '#eaf8ff'; ctx.lineWidth = 3; ctx.shadowColor = '#6fb6ff'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.moveTo(0, 0); for (const [x, y] of p.path) ctx.lineTo(x, y); ctx.stroke(); break
-      case 'ring': ctx.strokeStyle = p.c; ctx.lineWidth = 6 * p.life + 1; ctx.shadowColor = p.c; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(0, 0, (1 - p.life) * Math.max(W, H) * .75, 0, 7); ctx.stroke(); break
+      case 'slash': ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * p.life;  ctx.beginPath(); ctx.moveTo(-s, -s * .2); ctx.quadraticCurveTo(0, s * .3, s, -s * .2); ctx.stroke(); break
+      case 'bolt': ctx.strokeStyle = '#eaf8ff'; ctx.lineWidth = 3;  ctx.beginPath(); ctx.moveTo(0, 0); for (const [x, y] of p.path) ctx.lineTo(x, y); ctx.stroke(); break
+      case 'ring': ctx.strokeStyle = p.c; ctx.lineWidth = 6 * p.life + 1;  ctx.beginPath(); ctx.arc(0, 0, (1 - p.life) * Math.max(W, H) * .75, 0, 7); ctx.stroke(); break
       case 'pillar': { ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createLinearGradient(0, -H, 0, 0); gr.addColorStop(0, '#0000'); gr.addColorStop(1, p.c); ctx.fillStyle = gr; ctx.globalAlpha = p.life * .8; ctx.fillRect(-s, -H, s * 2, H * 1.3); break }
-      case 'shell': ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff2b8'; ctx.shadowColor = '#ffd56a'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); if (p.vy > -1 && !p.k) { p.k = 1; p.life = 0; burst(p.x, p.y, p.c, 80, [2, 6.5]); if (Math.random() < .5) for (let i = 0; i < 10; i++) P({ x: p.x, y: p.y, vx: R(-3, 3), vy: R(-4, 1), g: .18, t: 'coin', s: R(6, 9), rot: R(0, 6), vr: .2, dec: .008 }) } break
-      default: ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, s, 0, 7); ctx.fill()
+      case 'shell': ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff2b8';  ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); if (p.vy > -1 && !p.k) { p.k = 1; p.life = 0; burst(p.x, p.y, p.c, 80, [2, 6.5]); if (Math.random() < .5) for (let i = 0; i < 10; i++) P({ x: p.x, y: p.y, vx: R(-3, 3), vy: R(-4, 1), g: .18, t: 'coin', s: R(6, 9), rot: R(0, 6), vr: .2, dec: .008 }) } break
+      default: ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = p.c;  ctx.beginPath(); ctx.arc(0, 0, s, 0, 7); ctx.fill()
     }
     ctx.restore()
   }
@@ -97,7 +97,9 @@ export function runVipFx(root, k, amount, qty, done) {
     if (n >= 15) rain('confetti', 80, 3000, COLS)
     later(500, () => { amt.classList.add('on'); qb?.classList.add('on') })
   }
-  if (reduce) { heroAt(CX, CY); finale() } else INTRO[n](finale)
+  // Nếu màn mở đầu gặp lỗi thì vẫn hiện quà và màn kết, không bao giờ đứng hình.
+  const safeFinale = () => { try { finale() } catch { amt.classList.add('on') } }
+  if (reduce) { heroAt(CX, CY); safeFinale() } else { try { INTRO[n](() => { heroAt(CX, CY); safeFinale() }) } catch { heroAt(CX, CY); safeFinale() } }
   later((reduce ? 3000 : 2000) + 6000 + n * 60, done)
   return () => { alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); parts = []; root.style.transform = '' }
 }

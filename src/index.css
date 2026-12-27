@@ -236,3 +236,11 @@ input, select { font-size: 16px; }
 @keyframes bub-flow { to { background-position: 200% 0, 200% 0; } }
 .bub-dark button { color: #6e0a1a !important; }
 @media (prefers-reduced-motion: reduce) { .vip-hi, .bub-shine::after, .bub-flow { animation: none; } }
+.bigwin-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #fff8d6, #ffd56acc 25%, #ff9a3c55 50%, #0000 75%); animation: bigwin-flash .9s ease-out both; }
+@keyframes bigwin-flash { 0% { opacity: 0 } 12% { opacity: 1 } 100% { opacity: 0 } }
+.bigwin-ring { position: absolute; left: 50%; top: 42%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 6px solid #fff2b8; box-shadow: 0 0 30px #ffd56a; animation: bigwin-ring 1.1s ease-out both; }
+.bigwin-ring2 { animation-delay: .18s; border-color: #ffd56a; }
+@keyframes bigwin-ring { from { transform: scale(.2); opacity: 1 } to { transform: scale(26); opacity: 0 } }
+.bigwin-text { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-family: Georgia, serif; font-weight: 900; color: #fff; text-shadow: 0 0 20px #ffd56a, 0 0 46px #ff9a3c, 0 4px 0 #a00d24; animation: bigwin-text 1.4s ease-out both; }
+@keyframes bigwin-text { 0% { opacity: 0; transform: scale(2.2) } 18% { opacity: 1; transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0; transform: scale(1.05) } }
+@media (prefers-reduced-motion: reduce) { .bigwin-ring, .bigwin-flash { animation: none; display: none } }

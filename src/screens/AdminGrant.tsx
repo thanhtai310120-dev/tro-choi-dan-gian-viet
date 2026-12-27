@@ -6,8 +6,10 @@ import { rpc } from '../online/backend'
 import { toast } from '../store/ui'
 import { fmt } from '../games/rounds/kit'
 
-const QUICK = [10_000_000, 100_000_000, 1_000_000_000, 10_000_000_000, 50_000_000_000, 100_000_000_000]
-const short = (n: number) => `${n / 1_000_000}M`
+const QUICK = [100_000_000, 1e9, 10e9, 100e9, 1000e9, 10_000e9, 100_000e9]
+/** Tối đa mỗi lần: 9.000.000 tỷ (giới hạn số nguyên chính xác của trình duyệt), coi như không giới hạn. */
+const MAX = 9_000_000_000_000_000
+const short = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN')}B` : `${n / 1_000_000}M`)
 interface Row { id: number; name: string; username: string; code: string; amount: number; balance: number; t: number; note: string | null }
 
 export function GrantPanel() {
@@ -23,7 +25,7 @@ export function GrantPanel() {
     rpc<{ name: string } | null>('gift_lookup', { p_code: code }).then((r) => { if (!dead) setWho({ code, name: r?.name ?? null }) }).catch(() => undefined)
     return () => { dead = true }
   }, [code])
-  const ready = who?.code === code && !!who.name && n >= 1 && n <= 100_000_000_000
+  const ready = who?.code === code && !!who.name && n >= 1 && n <= MAX
   const grant = async () => {
     setBusy(true)
     try {
@@ -35,12 +37,12 @@ export function GrantPanel() {
   return (
     <section className="panel space-y-3 p-4 sm:p-5" aria-labelledby="grant-h">
       <h2 id="grant-h" className="flex items-center gap-2 font-slab text-xl font-black text-[#f7d36b]"><Coins size={20} /> Cấp xu</h2>
-      <p className="text-sm text-muted">Nhập mã số nhận xu của người chơi (xem trong trang Tài khoản của họ). Mỗi lần cấp tối đa 100.000.000.000 xu (100 tỷ).</p>
+      <p className="text-sm text-muted">Nhập mã số nhận xu của người chơi (xem trong trang Tài khoản của họ). Cấp bao nhiêu cũng được (mỗi lần tối đa 9.000.000 tỷ xu).</p>
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr_1fr]">
         <label className="text-sm font-extrabold">Mã số
           <input className="field mt-1 font-mono tracking-[0.2em]" inputMode="numeric" maxLength={6} value={code} placeholder="469284" onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
         <label className="text-sm font-extrabold">Số xu
-          <input className="field mt-1 tabular-nums" inputMode="numeric" value={n ? fmt(n) : ''} placeholder="Ví dụ 100.000.000" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 10))} /></label>
+          <input className="field mt-1 tabular-nums" inputMode="numeric" value={n ? fmt(n) : ''} placeholder="Ví dụ 100.000.000" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 16))} /></label>
         <label className="text-sm font-extrabold">Ghi chú <span className="font-normal text-muted">(không bắt buộc)</span>
           <input className="field mt-1" maxLength={60} value={note} placeholder="Ví dụ: thưởng sự kiện" onChange={(e) => setNote(e.target.value)} /></label>
       </div>

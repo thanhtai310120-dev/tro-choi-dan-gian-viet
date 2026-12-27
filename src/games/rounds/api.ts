@@ -111,16 +111,14 @@ export function useRound(game: Game) {
     }
   }, [st, phase, game, load])
 
-  // Đặt như ván trước: nhớ cược của ván vừa xong (theo máy), bấm một nút là đặt lại y như vậy.
-  const lastKey = `last-bet-${game}`, prev = useRef<{ start: number; mine: Record<string, number> } | null>(null)
-  const [last, setLast] = useState<Record<string, number> | null>(() => { try { return JSON.parse(localStorage.getItem(lastKey) ?? 'null') } catch { return null } })
+  // Đặt như ván trước: luôn là ván cuối cùng mình đã đặt (lưu trên máy ngay khi đặt), thoát ra vào lại vẫn còn.
+  const lastKey = `last-bet-${game}`
+  const [last, setLast] = useState<Record<string, number> | null>(() => {
+    try { const v = JSON.parse(localStorage.getItem(lastKey) ?? 'null'); return v && v.mine ? v.mine : v } catch { return null }
+  })
   useEffect(() => {
-    if (!st) return
-    const p = prev.current
-    if (p && p.start !== st.start_s && Object.values(p.mine).some((v) => v > 0)) {
-      setLast(p.mine); try { localStorage.setItem(lastKey, JSON.stringify(p.mine)) } catch { /* bỏ qua */ }
-    }
-    if (!p || p.start !== st.start_s || Object.keys(st.mine).length) prev.current = { start: st.start_s, mine: st.mine }
+    if (!st || !Object.values(st.mine).some((v) => v > 0)) return
+    setLast(st.mine); try { localStorage.setItem(lastKey, JSON.stringify({ start: st.start_s, mine: st.mine })) } catch { /* bỏ qua */ }
   }, [st, lastKey])
   const lastTotal = last ? Object.values(last).reduce((a, b) => a + b, 0) : 0
   const repeat = useCallback(() => {

@@ -5,6 +5,7 @@ import { Modal } from '../../components/ui'
 import { WalletBadge } from '../ui/Pages'
 import { go } from '../../store/ui'
 import { useAccount } from '../../online/account'
+import { short } from '../../lib/num'
 import { history, type Game, type RoundState } from './api'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -127,8 +128,7 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
   )
 }
 
-/** Số gọn cho thẻ hẹp: 341,5M · 98,4K · 1,2 tỉ. */
-const compact = (n: number) => { const f = (v: number) => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('vi-VN'); return n >= 1e9 ? `${f(n / 1e9)} tỉ` : n >= 1e6 ? `${f(n / 1e6)}M` : n >= 1e3 ? `${f(n / 1e3)}K` : String(Math.round(n)) }
+const compact = short
 const hms = (sec: number) => { const t = Math.max(0, Math.floor(sec)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((v) => String(v).padStart(2, '0')).join(':') }
 const MEDAL = ['bg-[linear-gradient(#fff2b8,#e0a42c)] text-[#5a0a12]', 'bg-[linear-gradient(#ffffff,#b9c2cc)] text-[#2a3440]', 'bg-[linear-gradient(#f6c28f,#b0652c)] text-[#3a1606]']
 const avatarColor = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]

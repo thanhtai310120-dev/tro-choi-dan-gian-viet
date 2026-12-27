@@ -7,6 +7,7 @@ import { usePrefs } from '../../store/settings'
 import { useWallet } from '../wallet'
 import { PlayingCard } from '../ui/Card'
 import { useRound } from './api'
+import { full, short } from '../../lib/num'
 import { DragonArt, TigerArt } from './art'
 import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, ResultCard, RoundHeader } from './kit'
 
@@ -98,7 +99,7 @@ export function RongHo() {
         sub="Bài do máy chủ chia sau khi hết giờ đặt cược" />
         : <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(#2a0308f2,#150103)] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-1px_0_#b8862f]">
           <div className="mx-auto flex max-w-md items-center gap-2">
-            <span className="flex min-w-0 flex-1 items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#c8102e] font-black shadow-[0_0_0_2px_#f3c96a]">{me.slice(0, 1).toUpperCase()}</span><span className="min-w-0 text-xs leading-tight"><b className="block truncate">{me}</b><span className="font-extrabold text-[#f7d36b]">{fmt(xu)} xu</span></span></span>
+            <span className="flex min-w-0 flex-1 items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#c8102e] font-black shadow-[0_0_0_2px_#f3c96a]">{me.slice(0, 1).toUpperCase()}</span><span className="min-w-0 text-xs leading-tight"><b className="block truncate">{me}</b><span className="font-extrabold text-[#f7d36b]" title={`${full(xu)} xu`}>{short(xu)} xu</span></span></span>
             <div className="w-[62%]"><ChipBar compact bets={st.bets} chip={chip} setChip={setChip} /></div>
           </div>
         </div>}

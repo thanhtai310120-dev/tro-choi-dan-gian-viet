@@ -9,6 +9,7 @@ import type { GameId, Seat, Settings } from '../core/types'
 import { engineOf } from '../registry'
 import { META, GAME_ORDER, type Field, type Meta } from '../meta'
 import { localDue, useLocalGame } from '../local'
+import { full, short as shortXu } from '../../lib/num'
 import { Die } from '../rounds/TaiXiu'
 import { useTable } from '../online'
 import { useWallet } from '../wallet'
@@ -24,7 +25,7 @@ const Rules = ({ m }: { m: Meta }) => <>{m.rules.map((r, i) => <p key={i}>{r}</p
 /** Lưới trò chơi Tết ở trang chủ. */
 export function WalletBadge() {
   const xu = useWallet((w) => w.xu)
-  return <span className="xu-badge text-sm" title="Ví xu dùng chung cho mọi trò, chỉ để chơi vui"><i className="coin" />{xu.toLocaleString('vi-VN')}</span>
+  return <span className="xu-badge text-sm" title={`${full(xu)} xu · ví dùng chung cho mọi trò, chỉ để chơi vui`} aria-label={`${full(xu)} xu`}><i className="coin" />{shortXu(xu)}</span>
 }
 export function GamesGrid() {
   return (

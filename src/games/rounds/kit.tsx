@@ -34,7 +34,7 @@ export function PhaseBar({ phase, into, bet, show, label, right }: { phase: 'bet
   return (
     <div className="flex items-center gap-2.5 text-xs font-extrabold">
       <span className="whitespace-nowrap text-[#f3c96a]" aria-live="polite">{label ?? (phase === 'bet' ? `Đặt cược · ${Math.max(0, Math.ceil(bet - into))}s` : 'Đang mở kết quả')}</span>
-      <span className="h-2 flex-1 overflow-hidden rounded bg-[#2a0308] shadow-[inset_0_0_0_1px_#b8862f88]"><span className="block h-full bg-[linear-gradient(90deg,#fff2b8,#e0a42c)] transition-[width] duration-200" style={{ width: `${Math.max(0, Math.min(1, p)) * 100}%` }} /></span>
+      <span className="h-2 flex-1 overflow-hidden rounded bg-[#2a0308] shadow-[inset_0_0_0_1px_#b8862f88]"><span className="block h-full bg-[linear-gradient(90deg,#fff2b8,#e0a42c)] transition-[width] duration-500 ease-linear" style={{ width: `${Math.max(0, Math.min(1, p)) * 100}%` }} /></span>
       {right}
     </div>
   )

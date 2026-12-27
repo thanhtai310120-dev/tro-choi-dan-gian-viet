@@ -215,10 +215,10 @@ input, select { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .burst-rays { animation: none } }
 
 .charm-badge { display: inline-grid; place-items: center; flex: none; vertical-align: -0.2em; clip-path: polygon(50% 0, 100% 22%, 100% 70%, 50% 100%, 0 70%, 0 22%); color: #fff; font-weight: 900; font-family: Georgia, serif; text-shadow: 0 1px 2px #0009; line-height: 1; }
-.charm-shine { animation: charm-shine 2.4s linear infinite; }
+.charm-shine { }
 @keyframes charm-shine { 50% { filter: brightness(1.4); } }
 .charm-ring { position: absolute; inset: 0; border-radius: 9999px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.charm-spin { animation: charm-spin 4s linear infinite; }
+.charm-spin { }
 @keyframes charm-spin { to { rotate: 1turn; } }
 .charm-enter { animation: charm-enter 3.2s ease-out both; background: linear-gradient(90deg, #0000, #f3c96a55, #a8e6ff55, #0000); background-size: 200% 100%; }
 @keyframes charm-enter { 0% { background-position: 200% 0; opacity: 0; } 15% { opacity: 1; } 100% { background-position: -100% 0; } }
@@ -228,11 +228,11 @@ input, select { font-size: 16px; }
 .fx-qty:empty { display: none; }
 .fx-amt.on, .fx-qty.on { opacity: 1; transform: none; }
 .vip-tag { display: inline-flex; align-items: center; white-space: nowrap; border-radius: 5px; padding: 0 4px; font-weight: 900; line-height: 1.55; color: #3a0610; background: linear-gradient(#fff2b8, #e0a42c); vertical-align: 1px; flex: none; }
-.vip-hi { color: #fff; text-shadow: 0 1px 1px #0009; background: linear-gradient(90deg, #ff2e63, #ffd56a, #7ee2a8, #6fb6ff, #d78bff, #ff2e63); background-size: 200% 100%; animation: bub-flow 4s linear infinite; }
+.vip-hi { color: #fff; text-shadow: 0 1px 1px #0009; background: linear-gradient(90deg, #ff2e63, #ffd56a, #7ee2a8, #6fb6ff, #d78bff, #ff2e63); background-size: 200% 100%; }
 .bub-shine { position: relative; overflow: hidden; }
-.bub-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #0000 30%, #fff6 50%, #0000 70%); background-size: 250% 100%; animation: bub-shine 3s linear infinite; pointer-events: none; }
+.bub-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #0000 30%, #fff6 50%, #0000 70%); background-size: 250% 100%; animation: bub-shine 3s linear 2; pointer-events: none; }
 @keyframes bub-shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
-.bub-flow { animation: bub-flow 4s linear infinite; }
+.bub-flow { }
 @keyframes bub-flow { to { background-position: 200% 0, 200% 0; } }
 .bub-dark button { color: #6e0a1a !important; }
 @media (prefers-reduced-motion: reduce) { .vip-hi, .bub-shine::after, .bub-flow { animation: none; } }

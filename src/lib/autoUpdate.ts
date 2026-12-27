@@ -3,22 +3,15 @@
  * ngoài bàn chơi, hoặc lúc ván vừa xong. Bàn chơi với máy được giữ lại qua lần tải (xem games/local.ts),
  * bàn online tự vào lại bằng mã bàn đã lưu.
  */
-import { useUI, toast } from '../store/ui'
-import { useLocalGame } from '../games/local'
-import { useTable } from '../games/online'
+import { toast } from '../store/ui'
 
 let pending = false, told = false, target = ''
 const TRIED = 'reloaded-for'
-const safe = () => {
-  const page = useUI.getState().route.page
-  if (page === 'gplay') { const s = useLocalGame.getState().state; return !s || s.over }
-  if (page === 'table') { const v = useTable.getState().snap?.view as { over?: boolean } | null | undefined; return !v || !!v.over }
-  // Lô tô đang chơi giữ trong máy: chỉ tải lại khi người chơi đang không xem trang.
-  return page !== 'play' && page !== 'room' && page !== 'cr' ? true : document.hidden
-}
+// Chỉ tự tải lại khi người chơi đang không xem trang (chuyển app khác, khoá màn hình), để không bao giờ giật trang giữa lúc đang chơi.
+const safe = () => document.hidden
 const tryReload = () => {
   if (!pending) return
-  if (!told) { told = true; toast('Có bản web mới, sẽ tự cập nhật khi xong ván này.') }
+  if (!told) { told = true; toast('Có bản web mới, sẽ tự cập nhật khi bạn rời trang một lát.') }
   if (safe()) { try { sessionStorage.setItem(TRIED, target) } catch { /* */ } location.reload() }
 }
 async function check() {

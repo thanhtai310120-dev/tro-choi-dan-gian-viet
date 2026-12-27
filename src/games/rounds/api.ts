@@ -74,7 +74,7 @@ export function useRound(game: Game) {
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { busy.current = false }
   }, [game])
 
-  useEffect(() => { void load(); const i = setInterval(() => setNow(Date.now() + skew.current), 200); return () => clearInterval(i) }, [load])
+  useEffect(() => { void load(); const i = setInterval(() => setNow(Date.now() + skew.current), 500); return () => clearInterval(i) }, [load])
 
   const period = st ? st.bet_secs + st.show_secs : 0
   const start = st ? Math.floor(now / 1000 / period) * period : 0

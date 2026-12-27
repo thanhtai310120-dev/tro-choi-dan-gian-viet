@@ -9,7 +9,9 @@ const KEY = 'tet-wallet', START = 1000
 const read = () => { try { const n = Number(JSON.parse(localStorage.getItem(KEY) ?? 'null')?.xu); return Number.isFinite(n) ? Math.max(0, Math.round(n)) : START } catch { return START } }
 const write = (xu: number) => { try { localStorage.setItem(KEY, JSON.stringify({ xu })) } catch { /* trình duyệt chặn lưu */ } }
 /** Ván nào đã ghi vào ví rồi (để không ghi hai lần). */
-const done = new Set<string>()
+const DONE = 'tet-settled'
+const done = new Set<string>((() => { try { return JSON.parse(sessionStorage.getItem(DONE) ?? '[]') as string[] } catch { return [] } })())
+const remember = (k: string) => { done.add(k); try { sessionStorage.setItem(DONE, JSON.stringify([...done].slice(-300))) } catch { /* */ } }
 
 interface Wallet {
   xu: number
@@ -27,7 +29,7 @@ export const useWallet = create<Wallet>((set, get) => ({
   synced: false,
   settle: (key, d) => {
     if (done.has(key)) return
-    done.add(key)
+    remember(key)
     // Chỉ gửi phần thắng thua của ván, không gửi số xu trên bàn: số xu trên bàn có thể đã cũ
     // (ví vừa được tặng, vừa ăn Đu Quay/Rồng Hổ ở tab khác), gửi nó sẽ ghi đè và làm mất xu.
     const delta = Math.round(Number(d) || 0)

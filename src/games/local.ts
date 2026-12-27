@@ -54,3 +54,22 @@ export const useLocalGame = create<Store>((set, get) => {
   }
 })
 export const localDue = () => { const { state, game } = useLocalGame.getState(); return state && game ? nextDue(engineOf(game)!, state) : null }
+
+// Giữ bàn đang chơi qua lần tải lại trang (ví dụ web tự cập nhật bản mới): lưu trong phiên của thẻ trình duyệt này.
+const SAVE = 'local-game'
+try {
+  const raw = sessionStorage.getItem(SAVE)
+  if (raw) {
+    const v = JSON.parse(raw)
+    if (v?.game && v.state && engineOf(v.game)) {
+      // Bản mới có thể đổi giới hạn (mức cược tối đa...): làm sạch lại cài đặt theo luật mới.
+      useLocalGame.setState({ game: v.game, mode: v.mode, seats: v.seats, settings: engineOf(v.game)!.clean(v.settings ?? {}), state: v.state, viewer: v.viewer ?? 0 })
+    }
+  }
+} catch { /* dữ liệu hỏng: bỏ qua */ }
+useLocalGame.subscribe((st) => {
+  try {
+    if (st.state && st.game) sessionStorage.setItem(SAVE, JSON.stringify({ game: st.game, mode: st.mode, seats: st.seats, settings: st.settings, state: st.state, viewer: st.viewer }))
+    else sessionStorage.removeItem(SAVE)
+  } catch { /* hết chỗ lưu */ }
+})

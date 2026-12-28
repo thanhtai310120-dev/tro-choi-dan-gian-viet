@@ -37,7 +37,7 @@ export function BanCa() {
   useEffect(() => { const f = () => setPortrait(innerHeight > innerWidth); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   // Ghi xu theo đợt mỗi 3 giây, tránh gửi lên máy chủ từng viên đạn.
   const flush = () => { const s = st.current; if (!s.pend) return; const d = s.pend; s.pend = 0; useWallet.getState().settle(`bc:${s.sid}:${s.seq++}`, d) }
-  useEffect(() => { const t = setInterval(flush, 3000); return () => { clearInterval(t); flush() } }, [])
+  useEffect(() => { const t = setInterval(flush, 8000); return () => { clearInterval(t); flush() } }, [])
 
   const spawn = (s: typeof st.current) => {
     const tot = KINDS.reduce((a, k) => a + k.w, 0); let r = Math.random() * tot, k = KINDS[0]

@@ -22,7 +22,7 @@ const color = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6f
 export function RoomsSection() {
   const profile = useAccount((s) => s.profile), [rooms, setRooms] = useState<RoomCard[] | null>(null), [buy, setBuy] = useState(false)
   const load = useCallback(() => void rpc<RoomCard[]>('room_list', {}).then(setRooms).catch(() => setRooms([])), [])
-  useEffect(() => { if (!profile) return; load(); const i = setInterval(load, 15000); return () => clearInterval(i) }, [profile, load])
+  useEffect(() => { if (!profile) return; load(); const i = setInterval(() => { if (!document.hidden) load() }, 30000); return () => clearInterval(i) }, [profile, load])
   const mine = rooms?.find((r) => r.owner === profile?.id)
   return (
     <section aria-labelledby="rooms-h">

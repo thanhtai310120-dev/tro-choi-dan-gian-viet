@@ -48,5 +48,5 @@ export function startLobby() {
   let last: string | undefined
   useAccount.subscribe((s) => { const id = s.profile?.id; if (id !== last) { last = id; void join().catch(() => undefined) } })
   useUI.subscribe((s, p) => { if (ch && s.route.page !== p.route.page) { const pr = useAccount.getState().profile; if (pr) void ch.track({ name: pr.display_name, page: s.route.page }) } })
-  setInterval(() => { if (useAccount.getState().profile) void useFriends.getState().refresh() }, 30_000)
+  setInterval(() => { if (useAccount.getState().profile && !document.hidden) void useFriends.getState().refresh() }, 60_000)
 }

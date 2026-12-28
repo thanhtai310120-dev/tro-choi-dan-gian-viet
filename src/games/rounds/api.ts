@@ -88,11 +88,12 @@ export function useRound(game: Game) {
   useEffect(() => { if (has && !fresh) void load() }, [has, fresh, start, load])
   useEffect(() => {
     if (!has || !fresh || phase !== 'show' || hasResult) return
-    const t = setTimeout(() => void load(), 250), i = setInterval(() => void load(), 900)
+    const t = setTimeout(() => void load(), 400), i = setInterval(() => { if (!document.hidden) void load() }, 1500)
     return () => { clearTimeout(t); clearInterval(i) }
   }, [has, fresh, phase, hasResult, load])
-  // Trong lúc đặt cược thì 3 giây cập nhật một lần: cược của mọi người, hũ Jackpot.
-  useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => void load(), 3000); return () => clearInterval(i) }, [phase, load])
+  // Trong lúc đặt cược: cập nhật cược của mọi người, hũ Jackpot.
+  // Giảm tải máy chủ: 6 giây một lần, tab bị ẩn thì không hỏi.
+  useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => { if (!document.hidden) void load() }, 6000); return () => clearInterval(i) }, [phase, load])
 
   const spent = useRef({ round: 0, amt: 0 })
   const queue = useRef<{ id: string; choice: string; amount: number; round: number }[]>([])

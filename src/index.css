@@ -244,3 +244,4 @@ input, select { font-size: 16px; }
 .bigwin-text { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-family: Georgia, serif; font-weight: 900; color: #fff; text-shadow: 0 0 20px #ffd56a, 0 0 46px #ff9a3c, 0 4px 0 #a00d24; animation: bigwin-text 1.4s ease-out both; }
 @keyframes bigwin-text { 0% { opacity: 0; transform: scale(2.2) } 18% { opacity: 1; transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0; transform: scale(1.05) } }
 @media (prefers-reduced-motion: reduce) { .bigwin-ring, .bigwin-flash { animation: none; display: none } }
+@keyframes nudge { 0%, 100% { translate: 0 } 25% { translate: -7px } 75% { translate: 7px } }

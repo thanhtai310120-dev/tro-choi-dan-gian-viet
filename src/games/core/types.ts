@@ -1,5 +1,7 @@
 /** Khung chung cho các trò chơi Tết. Mỗi trò là một Engine thuần: cùng một mã chạy trong trình duyệt (chơi với máy, chung một máy) và trên máy chủ (phòng online). */
-export type GameId = 'tienlen' | 'xidach' | 'baicao' | 'baucua' | 'oanquan' | 'cangua'
+export type GameId = 'tienlen' | 'xidach' | 'baicao' | 'baucua' | 'oanquan' | 'cangua' | 'noitu' | 'masoi'
+/** Trò chỉ chạy qua kênh realtime (máy chủ bàn cũ chưa biết các trò này). */
+export const RELAY_ONLY: GameId[] = ['noitu', 'masoi']
 export type Rng = (max: number) => number
 
 export interface Seat { id: string; name: string; bot: boolean; chips: number }

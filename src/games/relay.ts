@@ -100,7 +100,7 @@ export interface HostData {
   version: number; seats: HostSeat[]; state: BaseState | null; settled: number; kicked: string[]; host: string
 }
 const hostKey = (code: string) => `tet-host-${code}`
-const BOT_NAMES = ['Máy Tí', 'Máy Sửu', 'Máy Dần', 'Máy Mão', 'Máy Thìn', 'Máy Tỵ', 'Máy Ngọ', 'Máy Mùi', 'Máy Thân']
+const BOT_NAMES = ['Máy Tí', 'Máy Sửu', 'Máy Dần', 'Máy Mão', 'Máy Thìn', 'Máy Tỵ', 'Máy Ngọ', 'Máy Mùi', 'Máy Thân', 'Máy Dậu', 'Máy Tuất', 'Máy Hợi']
 const WORDS = ['TET', 'PHAO', 'QUAT', 'DEN', 'BANH', 'MUT', 'LIXI', 'CHUC', 'PHUC', 'LOC', 'THO', 'XUAN', 'HOI', 'DINH', 'KEO', 'TAO', 'NEP', 'GIO', 'VUI', 'HEN']
 export const newCode = () => `${WORDS[cryptoRng(WORDS.length)]}-${String(cryptoRng(10000)).padStart(4, '0')}`
 export const hasHostData = (code: string) => !!store.get(hostKey(code))

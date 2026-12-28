@@ -74,5 +74,29 @@ export const META: Record<GameId, Meta> = {
       'Ai đưa hết ngựa lên chuồng đích trước thì thắng, mỗi người còn lại trả xu cho người thắng.',
     ],
   },
+  noitu: {
+    id: 'noitu', title: 'Nối Từ', blurb: 'Nối từ ghép 2 tiếng thật nhanh, bí là mất tim. 2 đến 8 người, có máy chơi cùng.', color: '#B5367A', seats: [2, 8],
+    fields: [{ key: 'lives', label: 'Số tim mỗi người', min: 1, max: 5, step: 1, unit: 'tim' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 6, max: 30, step: 2, unit: 'giây' },
+      { key: 'level', label: 'Máy chơi', options: [{ v: 'de', t: 'Dễ' }, { v: 'vua', t: 'Vừa' }, { v: 'kho', t: 'Khó' }] }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+    rules: [
+      'Máy đưa ra một từ ghép 2 tiếng, ví dụ “quê nhà”. Người tới lượt phải nối một từ bắt đầu bằng tiếng cuối, ví dụ “nhà cửa”, rồi người sau nối “cửa sổ”…',
+      'Từ phải có nghĩa (có trong từ điển tiếng Việt) và chưa ai dùng trong ván. Chỉ cần gõ tiếng thứ hai, tiếng đầu đã điền sẵn.',
+      'Hết giờ, nối sai, nối từ đã dùng hoặc bấm Chịu thì mất 1 tim. Hết tim thì bị loại.',
+      'Người còn lại cuối cùng thắng, mỗi người thua trả xu cho người thắng.',
+      'Thiếu người thì thêm máy chơi cùng, chọn máy dễ, vừa hoặc khó.',
+    ],
+  },
+  masoi: {
+    id: 'masoi', title: 'Ma Sói', blurb: 'Vai bí mật, Sói cắn ban đêm, cả làng bỏ phiếu ban ngày. 5 đến 12 người, máy chơi cùng cho đủ vai.', color: '#2a2a6a', seats: [5, 12],
+    fields: [{ key: 'nightSec', label: 'Thời gian ban đêm', min: 15, max: 90, step: 5, unit: 'giây' }, { key: 'daySec', label: 'Thời gian bàn bạc', min: 20, max: 180, step: 5, unit: 'giây' },
+      { key: 'voteSec', label: 'Thời gian bỏ phiếu', min: 10, max: 60, step: 5, unit: 'giây' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+    rules: [
+      'Mỗi người nhận một vai bí mật: Sói 🐺, Tiên Tri 🔮, Bảo Vệ 🛡️, Phù Thủy 🧪 hoặc Dân Làng 🧑‍🌾. 5–6 người có 1 Sói, 7–9 người 2 Sói, 10–12 người 3 Sói.',
+      'Ban đêm: bầy Sói chọn 1 người để cắn (Sói thấy nhau và nói riêng được). Tiên Tri soi 1 người xem có phải Sói. Bảo Vệ che 1 người (không che cùng người 2 đêm liền). Phù Thủy có 1 bình cứu người bị cắn và 1 bình độc.',
+      'Trời sáng: biết ai đã chết và lộ vai người đó. Cả làng bàn bạc (gõ chữ, hoặc nói bằng giọng khi chơi trong phòng trò chuyện) rồi bỏ phiếu treo cổ người bị nghi nhất. Hoà phiếu thì không treo ai.',
+      'Dân Làng thắng khi hết Sói. Sói thắng khi số Sói bằng hoặc nhiều hơn số người còn lại.',
+      'Thiếu người thì máy vào cho đủ: máy cũng có vai, biết nói, nghi ngờ và bỏ phiếu. Bên thua trả xu, bên thắng chia nhau.',
+    ],
+  },
 }
-export const GAME_ORDER: GameId[] = ['tienlen', 'xidach', 'baicao', 'baucua', 'oanquan', 'cangua']
+export const GAME_ORDER: GameId[] = ['masoi', 'noitu', 'tienlen', 'xidach', 'baicao', 'baucua', 'oanquan', 'cangua']

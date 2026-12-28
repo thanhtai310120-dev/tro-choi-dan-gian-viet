@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadDict } from '../src/games/noitu'
 import { seeded } from '../src/games/core/rng'
 import { advance } from '../src/games/core/run'
 import type { BaseState, Engine, Seat } from '../src/games/core/types'
@@ -21,6 +22,7 @@ function playOut(E: Engine<BaseState, unknown>, n: number, seed: number) {
 }
 
 describe('mọi trò: máy chơi hết ván', () => {
+  beforeAll(async () => { await loadDict() })
   for (const [id, E] of Object.entries(ENGINES)) {
     it(`${id}: 200 ván không lỗi, xu cộng trừ khớp`, () => {
       for (let g = 0; g < 200; g++) {

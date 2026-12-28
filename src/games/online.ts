@@ -6,7 +6,7 @@ import { useWallet } from './wallet'
 import { createHosted, hasHostData, hostTable, joinTable, type Relay, type RelayEvents } from './relay'
 import { sfx } from '../audio/sfx'
 import { go, toast } from '../store/ui'
-import type { GameId, Settings } from './core/types'
+import { RELAY_ONLY, type GameId, type Settings } from './core/types'
 
 export interface TableSeatInfo { id: string; name: string; bot: boolean; chips: number; seatNo: number; isHost: boolean; online: boolean }
 export interface TableSnap {
@@ -112,7 +112,7 @@ export const useTable = create<Store>((set, get) => {
     snap: null, skew: 0, link: 'connecting', busy: false,
     create: (game, name, me, settings) => guard(async () => {
       reset()
-      const s = await viaServer(() => rpc<TableSnap>('create_table', { p_game: game, p_name: name, p_display_name: me, p_settings: settings }), ['TET_SOON'])
+      const s = RELAY_ONLY.includes(game) ? null : await viaServer(() => rpc<TableSnap>('create_table', { p_game: game, p_name: name, p_display_name: me, p_settings: settings }), ['TET_SOON'])
       if (s) enter(s); else enterRelay(await createHosted(game, name, me, settings, ev), me)
     }),
     join: (code, me) => guard(async () => {

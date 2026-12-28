@@ -5,6 +5,8 @@ const L = (f: () => Promise<{ [k: string]: ComponentType }>, name: string) => la
 
 export interface SoloGame { id: string; title: string; sub: string; icon: string; color: string; page: ComponentType }
 export const SOLO: SoloGame[] = [
+  { id: 'ran', title: 'Rắn Săn Mồi .io', sub: 'Online · 12 người', icon: '🐍', color: '#2a3a6a', page: L(() => import('../ran/Ran'), 'RanSanMoi') },
+  { id: 'htc', title: 'Hợp Trái Cây', sub: 'Gộp ra dưa hấu', icon: '🍉', color: '#d07a2a', page: L(() => import('../hoptraicay/HopTraiCay'), 'HopTraiCay') },
   { id: 'xk', title: 'Xếp Khối', sub: 'Kiểu Block Blast', icon: '🟦', color: '#2a4ab8', page: L(() => import('../xepkhoi/XepKhoi'), 'XepKhoi') },
   { id: 'dhbc', title: 'Đuổi Hình Bắt Chữ', sub: 'Một mình · +5K/câu', icon: '🧩', color: '#2f7a3a', page: L(() => import('../dhbc/Dhbc'), 'DuoiHinhBatChu') },
   { id: 'altp', title: 'Ai Là Triệu Phú', sub: '15 câu · tới 500K', icon: '💰', color: '#1e3a9a', page: L(() => import('../altp/Altp'), 'AiLaTrieuPhu') },

@@ -14,7 +14,7 @@ export interface DQResult { k: string; mul: number; jackpot_paid?: number }
 export interface RHResult { r: number[]; h: number[]; b: number[]; rc: number; hc: number; win: 'r' | 'h' | 'd' | 't' | 'x' | 'b'; keys: string[]; jackpot_paid?: number }
 export interface TXResult { d: number[]; sum: number }
 export interface RoundState {
-  now_ms: number; now_end_ms?: number; start_s: number; bet_secs: number; show_secs: number; enabled: boolean; bets: number[]
+  now_ms: number; now_end_ms?: number; start_s: number; max_round?: number | null; bet_secs: number; show_secs: number; enabled: boolean; bets: number[]
   config: { slots?: DQSlot[]; trays?: DQTray[]; mul?: Record<string, number>; jackpot_share?: number }
   jackpot: number; mine: Record<string, number>; result: (DQResult & RHResult & Partial<TXResult>) | null; my_payout: number | null; xu: number
   recent: (DQResult & RHResult & Partial<TXResult>)[]; winners: { name: string; won: number }[]
@@ -94,6 +94,7 @@ export function useRound(game: Game) {
   // Trong lúc đặt cược thì 3 giây cập nhật một lần: cược của mọi người, hũ Jackpot.
   useEffect(() => { if (phase !== 'bet') return; const i = setInterval(() => void load(), 3000); return () => clearInterval(i) }, [phase, load])
 
+  const spent = useRef({ round: 0, amt: 0 })
   const queue = useRef<{ id: string; choice: string; amount: number; round: number }[]>([])
   const flying = useRef(false)
   const flush = useCallback(async () => {
@@ -112,6 +113,7 @@ export function useRound(game: Game) {
       for (const b of batch) pend.current.delete(b.id)
       sfx.error()
       toast(e instanceof OnlineError ? e.message : 'Mất kết nối, cược này chưa được nhận.', 'error')
+      spent.current.round = 0
       if (!pend.current.size) void load()
     } finally {
       flying.current = false
@@ -122,6 +124,12 @@ export function useRound(game: Game) {
   const bet = useCallback(async (choice: string, amount: number) => {
     if (!st || phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
     if (useWallet.getState().xu < amount) { sfx.error(); toast('Không đủ xu cho mức cược này.', 'error'); return }
+    // Giới hạn tổng cược mỗi ván của mỗi người (admin không giới hạn): chơi cho vui, không cuốn quá đà.
+    if (spent.current.round !== st.start_s) spent.current = { round: st.start_s, amt: Object.values(st.mine).reduce((a, b) => a + b, 0) }
+    if (st.max_round && spent.current.amt + amount > st.max_round) {
+      sfx.error(); toast(`Mỗi ván chỉ được cược tối đa ${st.max_round.toLocaleString('vi-VN')} xu, chơi cho vui thôi nhé.`, 'error'); return
+    }
+    spent.current.amt += amount
     sfx.tap()
     const id = crypto.randomUUID()
     pend.current.set(id, amount)
@@ -146,6 +154,8 @@ export function useRound(game: Game) {
     if (!st || !last) return
     if (phase !== 'bet') { sfx.error(); toast('Hết giờ đặt cược ván này rồi, đợi ván sau nhé.', 'error'); return }
     if (useWallet.getState().xu < lastTotal) { sfx.error(); toast(`Cần ${lastTotal.toLocaleString('vi-VN')} xu để đặt như ván trước.`, 'error'); return }
+    const now = Object.values(st.mine).reduce((a, b) => a + b, 0)
+    if (st.max_round && now + lastTotal > st.max_round) { sfx.error(); toast(`Mỗi ván chỉ được cược tối đa ${st.max_round.toLocaleString('vi-VN')} xu, ván trước đặt ${lastTotal.toLocaleString('vi-VN')} xu nên không đặt lại được.`, 'error'); return }
     const chips = [...st.bets].sort((a, b) => b - a)
     for (const [k, v] of Object.entries(last)) {
       let left = v

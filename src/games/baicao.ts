@@ -42,7 +42,7 @@ function settle(s: BCState, now: number): BCState {
 export const baicao: Engine<BCState, BCMove> = {
   id: 'baicao', name: 'Bài Cào', min: 1, max: 10, autoNext: true, hidden: true,
   defaults: { bet: 20, betSec: 12, flipSec: 10, cai: 'may' },
-  clean: (r) => ({ bet: clampInt(r.bet, 1, 5000000, 20), betSec: clampInt(r.betSec, 5, 60, 12), flipSec: clampInt(r.flipSec, 5, 60, 10), cai: oneOf(r.cai, CAI_MODES, 'may') }),
+  clean: (r) => ({ bet: clampInt(r.bet, 1, 1000000, 20), betSec: clampInt(r.betSec, 5, 60, 12), flipSec: clampInt(r.flipSec, 5, 60, 10), cai: oneOf(r.cai, CAI_MODES, 'may') }),
   start(seats: Seat[], settings, prev, now, rng) {
     const deck = shuffled(rng), n = seats.length, cai = pickCai(settings, prev?.cai, n), chips = seats.map((x) => (x.chips <= 0 ? 1000 : x.chips)), base = Number(settings.bet)
     const hands = seats.map((_, i) => deck.slice(i * 3, i * 3 + 3)), extra = deck.slice(n * 3, n * 3 + 3)

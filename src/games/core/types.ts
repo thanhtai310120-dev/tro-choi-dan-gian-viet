@@ -71,7 +71,7 @@ export function pickCai(settings: Settings, prevCai: number | null | undefined, 
 /** Mức cược mỗi ván: từ 1 xu tới 1.000.000 xu, không quá số xu đang có. */
 export const MAX_BET = 1000000
 /** Xì Dzách và Bài Cào: mỗi ván cược tới 5 triệu xu. */
-export const CARD_MAX_BET = 5000000
+export const CARD_MAX_BET = 1000000
 export const clampBet = (x: unknown, chips: number) => Math.max(1, Math.min(Math.round(Number(x) || 1), CARD_MAX_BET, Math.max(1, Math.floor(chips))))
 /** Máy chọn mức cược: gấp 1 đến 3 lần mức gợi ý, không quá số xu. */
 export const botBet = (base: number, chips: number, rng: Rng) => clampBet(base * [1, 1, 2, 3][rng(4)], chips)

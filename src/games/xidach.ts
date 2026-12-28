@@ -116,7 +116,7 @@ const startPlay = (s: XDState, now: number): XDState => (s.ready.every(Boolean) 
 export const xidach: Engine<XDState, XDMove> = {
   id: 'xidach', name: 'Xì Dzách', min: 1, max: 10, autoNext: true, hidden: true,
   defaults: { bet: 20, turnSec: 25, betSec: 12, cai: 'may' },
-  clean: (r) => ({ bet: clampInt(r.bet, 1, 5000000, 20), turnSec: clampInt(r.turnSec, 10, 90, 25), betSec: clampInt(r.betSec, 5, 60, 12), cai: oneOf(r.cai, CAI_MODES, 'may') }),
+  clean: (r) => ({ bet: clampInt(r.bet, 1, 1000000, 20), turnSec: clampInt(r.turnSec, 10, 90, 25), betSec: clampInt(r.betSec, 5, 60, 12), cai: oneOf(r.cai, CAI_MODES, 'may') }),
   start(seats: Seat[], settings, prev, now, rng) {
     const n = seats.length, cai = pickCai(settings, prev?.cai, n), chips = seats.map((x) => (x.chips <= 0 ? 1000 : x.chips)), base = Number(settings.bet)
     let s: XDState = {

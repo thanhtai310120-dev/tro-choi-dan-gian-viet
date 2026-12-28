@@ -41,6 +41,10 @@ const MESSAGES: Record<string, string> = {
   SETTLE_LIMIT: 'Ván này ghi quá giới hạn xu cho phép.',
   GIFT_NEED_ACCOUNT: 'Đăng nhập bằng tài khoản mới tặng xu được.', GIFT_NO_USER: 'Không có tài khoản nào tên đăng nhập như vậy.', GIFT_SELF: 'Không tặng cho chính mình được.',
   GIFT_AMOUNT: 'Mỗi lần tặng từ 1 đến 10.000.000 xu.', GIFT_DAY_LIMIT: 'Mỗi ngày tặng tối đa 50.000.000 xu. Mai tặng tiếp nhé.', BAD_GIFT: 'Lần tặng này không hợp lệ, thử lại nhé.', GRANT_AMOUNT: 'Số xu cấp không hợp lệ (mỗi lần tối đa 9.000.000 tỷ xu).', NO_GAME: 'Không tìm thấy trò này.',
+  FARM_NOT_FRIEND: 'Chỉ vào được vườn của bạn bè.', FARM_EMPTY: 'Người này chưa có nông trại.', FARM_BAD_CROP: 'Hạt giống không hợp lệ.',
+  FARM_LOCKED_PLOT: 'Ô đất này chưa mở, lên cấp để mở thêm.', FARM_LOW_LEVEL: 'Cây này cần cấp cao hơn.', FARM_PLOT_BUSY: 'Ô đất đang có cây.',
+  FARM_NOT_YET: 'Chưa cần chăm ô này.', FARM_NOTHING_RIPE: 'Chưa có cây nào chín.', FARM_NOTHING_TO_SELL: 'Kho đang trống.',
+  FARM_STOLEN_ALREADY: 'Ô này bạn hái rồi, để phần người khác nhé.', FARM_GUARDED: 'Ô này đã bị hái đủ phần, chủ vườn giữ phần còn lại.',
   NOT_CONFIGURED: 'Bản này chưa nối máy chủ online.', NETWORK: 'Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.',
 }
 export class OnlineError extends Error { code: string; constructor(code: string) { super(MESSAGES[code] ?? `Máy chủ báo lỗi: ${code}`); this.code = code } }

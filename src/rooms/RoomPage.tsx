@@ -1,5 +1,5 @@
 /** Phòng trò chuyện: ghế chủ phòng + 8 ghế mic, nhắn tin, giọng nói trên ghế, tặng quà hên xui, game trong phòng, quản lý phòng. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Gift, Lock, LockOpen, Mic, MicOff, MoreHorizontal, Send, Users, Volume2, Copy, LogOut, Settings2 } from 'lucide-react'
 import { Modal } from '../components/ui'
 import { rpc } from '../online/backend'
@@ -12,8 +12,8 @@ import { GiftPicker, LUCK_NOTE } from '../social/GiftPicker'
 import { ItemArt } from '../social/art'
 import { Badge, BUBBLES, Framed, LEVELS, NO_STYLE, ROOM_BG } from '../social/charm'
 import { VipTag, VIP_SETS } from '../social/vip'
-import { useRoom, type Msg, type Person, type RoomState } from './api'
-import { Voice } from './voice'
+import { type Msg, type Person, type RoomState } from './api'
+import { getVoice, setOnGift, useRoomSession } from './session'
 import { RoomBadge, RoomProgress } from './level'
 
 const TaiXiu = lazy(() => import('../games/rounds/TaiXiu').then((m) => ({ default: m.TaiXiu })))
@@ -38,30 +38,19 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
 }
 
 function Room({ id }: { id: string }) {
-  const { st, msgs, gate, err: joinErr, join, act, poll, onGift } = useRoom(id)
+  const { st, msgs, gate, err: joinErr, join, act, poll, micOn, blocked, leave } = useRoomSession()
   const [pw, setPw] = useState(''), [sheet, setSheet] = useState<null | 'menu' | 'people' | 'gift'>(null)
   const [who, setWho] = useState<Person | null>(null), [giftTo, setGiftTo] = useState<string | null>(null), [seatMenu, setSeatMenu] = useState<number | null>(null)
-  const [game, setGame] = useState<GameKey | null>(null), [text, setText] = useState(''), [micOn, setMicOn] = useState(false)
-  const [speaking, setSpeaking] = useState<Record<string, boolean>>({}), [blocked, setBlocked] = useState(false)
-  const voice = useRef<Voice | null>(null), chatEnd = useRef<HTMLDivElement>(null)
-
-  onGift.current = (m: Msg) => { if (m.meta) useBurst.getState().push({ item: m.meta.item, qty: m.meta.qty, amount: m.meta.amount, pct: m.meta.pct, pcts: m.meta.pcts, line: m.body }) }
+  const [game, setGame] = useState<GameKey | null>(null), [text, setText] = useState('')
+  const [speaking, setSpeaking] = useState<Record<string, boolean>>({})
+  const chatEnd = useRef<HTMLDivElement>(null)
+  // Vào phòng (hoặc mở lại phòng đang treo). Rời trang này không ra khỏi phòng.
+  useEffect(() => { const s = useRoomSession.getState(); s.enter(id); s.setOnPage(id); return () => useRoomSession.getState().setOnPage(null) }, [id])
+  useEffect(() => { setOnGift((m: Msg) => { if (m.meta) useBurst.getState().push({ item: m.meta.item, qty: m.meta.qty, amount: m.meta.amount, pct: m.meta.pct, pcts: m.meta.pcts, line: m.body }) }); return () => setOnGift(() => undefined) }, [])
   useEffect(() => { chatEnd.current?.scrollIntoView({ block: 'end' }) }, [msgs.length])
-
-  // Giọng nói: bật kênh khi đã vào phòng, nối lại khi người hoặc ghế thay đổi.
-  const meId = st?.me.uid, chan = st?.chan
-  useEffect(() => {
-    if (!meId || !chan || typeof RTCPeerConnection === 'undefined') return
-    const v = new Voice(meId, chan, () => setBlocked(v.blocked)); voice.current = v
-    void v.start()
-    const i = setInterval(() => setSpeaking(v.speaking()), 250)
-    return () => { clearInterval(i); v.stop(); voice.current = null; setMicOn(false) }
-  }, [meId, chan])
-  const seatedIds = useMemo(() => st?.seats.map((s) => s.uid) ?? [], [st?.seats])
-  const peopleIds = useMemo(() => st?.people.map((p) => p.uid) ?? [], [st?.people])
-  useEffect(() => { voice.current?.sync(peopleIds, seatedIds) }, [peopleIds.join(), seatedIds.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const i = setInterval(() => { const v = getVoice(); if (v) setSpeaking(v.speaking()) }, 250); return () => clearInterval(i) }, [])
   const mySeat = st?.seats.find((s) => s.uid === st.me.uid)
-  useEffect(() => { if (!mySeat && micOn) { void voice.current?.setMic(false); setMicOn(false) } }, [mySeat, micOn])
+  const quit = () => { leave(); go('home') }
 
   if (gate === 'password') return (
     <Shell title="Phòng có mật khẩu"><form className="panel m-4 space-y-3 p-5" onSubmit={(e) => { e.preventDefault(); void join(pw) }}>
@@ -77,10 +66,10 @@ function Room({ id }: { id: string }) {
   const toggleMic = async () => {
     if (!mySeat) { toast('Lên ghế trước rồi bật mic để nói.'); return }
     const on = !micOn
-    if (!(await voice.current?.setMic(on))) { toast('Trình duyệt chưa cho dùng mic. Cho phép mic trong cài đặt trình duyệt rồi thử lại.', 'error'); return }
-    setMicOn(on); voice.current?.unblock(); void act('room_mic', { p_on: on }).catch(() => undefined)
+    if (!(await useRoomSession.getState().setMic(on))) { toast('Trình duyệt chưa cho dùng mic. Cho phép mic trong cài đặt trình duyệt rồi thử lại.', 'error'); return }
+    void act('room_mic', { p_on: on }).catch(() => undefined)
   }
-  const sit = (n: number) => { voice.current?.unblock(); void act('room_sit', { p_seat: n }).catch(err) }
+  const sit = (n: number) => { getVoice()?.unblock(); void act('room_sit', { p_seat: n }).catch(err) }
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); const b = text.trim(); if (!b) return
     setText(''); try { await act('room_send', { p_body: b }) } catch (x) { setText(b); err(x) }
@@ -104,17 +93,18 @@ function Room({ id }: { id: string }) {
     <main className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden" style={{ background: r.bg && ROOM_BG[r.bg] ? ROOM_BG[r.bg].bg : `radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, ${r.color}, #fff 6%), #4e0912 55%, #2a0308)` }}>
       {!!r.bg && ROOM_BG[r.bg] && <div className="pointer-events-none absolute inset-x-6 top-[84px] flex justify-between text-2xl opacity-70" aria-hidden><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span><span>{ROOM_BG[r.bg].deco.split(' ')[1]}</span></div>}
       <header className="flex items-center gap-2 px-3 pt-3">
-        <button className="icon-btn" aria-label="Rời phòng" onClick={() => go('home')}><ChevronLeft size={20} /></button>
+        <button className="icon-btn" aria-label="Thu nhỏ phòng (vẫn ở trong phòng)" title="Thu nhỏ: vẫn ở trong phòng, bấm bong bóng để quay lại" onClick={() => go('home')}><ChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 leading-tight"><h1 className="title-gold flex items-center gap-1.5 text-[19px]"><span className="truncate">{r.name}</span><RoomBadge charm={r.charm} size={20} /></h1>
           <button className="text-xs text-muted" onClick={() => setSheet('people')}>{r.locked && '🔒 '}Chủ phòng {r.owner_name} · <Users size={12} className="inline" /> {st.people.length} người</button></div>
         <button className="icon-btn" aria-label="Người trong phòng" onClick={() => setSheet('people')}><Users size={18} /></button>
         <button className="icon-btn" aria-label="Tuỳ chọn phòng" onClick={() => setSheet('menu')}><MoreHorizontal size={19} /></button>
+        <button className="icon-btn" aria-label="Thoát phòng" title="Thoát phòng" onClick={quit}><LogOut size={18} /></button>
       </header>
       <div className="mx-3 mt-1.5"><RoomProgress charm={r.charm} /></div>
       {r.notice && <p className="mx-3 mt-2 truncate rounded-xl bg-[#0004] px-3 py-1 text-xs text-[#ffe9c2]">📢 {r.notice}</p>}
       <div className="flex justify-center pt-2">{seatEl(0)}</div>
       <div className="grid grid-cols-4 gap-x-1 gap-y-2.5 px-3 pt-2">{[1, 2, 3, 4, 5, 6, 7, 8].map(seatEl)}</div>
-      {blocked && <button className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#f3c96a] py-2 text-sm font-extrabold text-[#5a0a12]" onClick={() => { voice.current?.unblock(); setBlocked(false) }}><Volume2 size={16} /> Bấm để bật tiếng nghe mọi người</button>}
+      {blocked && <button className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#f3c96a] py-2 text-sm font-extrabold text-[#5a0a12]" onClick={() => { getVoice()?.unblock(); useRoomSession.setState({ blocked: false }) }}><Volume2 size={16} /> Bấm để bật tiếng nghe mọi người</button>}
       <div className="mt-2.5 flex gap-1.5 px-3">{(Object.keys(GAMES) as GameKey[]).map((k) => <button key={k} className="btn btn-soft btn-sm min-h-9 flex-1 !px-1 text-xs" onClick={() => setGame(k)}>{k === 'tx' ? '🎲' : k === 'rh' ? '🐉' : '🎡'} {GAMES[k][0]}</button>)}</div>
 
       <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2 text-[13px]" aria-live="polite" aria-label="Tin nhắn">
@@ -238,7 +228,7 @@ function RoomMenu({ st, onClose, act, refresh }: { st: RoomState; onClose: () =>
           {!!st.banned?.length && <div><b className="text-sm text-[#f7d36b]">Danh sách đen</b>
             <ul className="mt-1.5 space-y-1">{st.banned.map((b) => <li key={b.uid} className="flex items-center justify-between rounded-lg bg-[#0003] px-2.5 py-1.5 text-sm">{b.name}<button className="text-xs font-bold text-[#f3c96a]" onClick={() => void act('room_mod', { p_target: b.uid, p_action: 'unban' }).catch(err)}>Bỏ chặn</button></li>)}</ul></div>}
         </>}
-        <button className="btn btn-soft w-full" onClick={() => go('home')}><LogOut size={16} /> Rời phòng</button>
+        <button className="btn btn-soft w-full" onClick={() => { useRoomSession.getState().leave(); go('home') }}><LogOut size={16} /> Thoát phòng</button>
       </div>
     </Modal>
   )

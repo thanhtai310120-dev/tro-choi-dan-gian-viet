@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { SoloPage } from './games/solo/list'
+import { RoomBubble } from './rooms/Bubble'
 import { audible, onAudioReady, unlockAudio } from './audio/engine'
 import { startMusic, stopMusic } from './audio/music'
 import { preloadVoice } from './audio/tts'
@@ -63,7 +64,7 @@ export function App() {
       </div>
       {route.page === 'play' && <LocalPlay />}{route.page === 'room' && <OnlineRoom />}{route.page === 'gplay' && <LocalGame />}{route.page === 'table' && <OnlineTable />}
       {settingsOpen && <SettingsModal />}
-      <Toasts />
+      <Toasts /><RoomBubble />
       <GiftBurst />
     </>
   )

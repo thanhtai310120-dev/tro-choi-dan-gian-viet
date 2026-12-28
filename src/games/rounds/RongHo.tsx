@@ -101,7 +101,7 @@ export function RongHo() {
         : <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(#2a0308f2,#150103)] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-1px_0_#b8862f]">
           <div className="mx-auto flex max-w-md items-center gap-2">
             <span className="flex min-w-0 flex-1 items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#c8102e] font-black shadow-[0_0_0_2px_#f3c96a]">{me.slice(0, 1).toUpperCase()}</span><span className="min-w-0 text-xs leading-tight"><b className="block truncate">{me}</b><span className="whitespace-nowrap font-extrabold tabular-nums text-[#f7d36b]">{full(xu)} xu</span></span></span>
-            <div className={st.bets.length > 5 ? 'w-[62%]' : 'w-[54%]'}><ChipBar compact bets={st.bets} chip={chip} setChip={setChip} /></div>
+            <div className={st.bets.length > 6 ? 'w-[66%]' : st.bets.length > 5 ? 'w-[62%]' : 'w-[54%]'}><ChipBar compact bets={st.bets} chip={chip} setChip={setChip} /></div>
           </div>
         </div>}
       {odds && <Odds mul={mul} onClose={() => setOdds(false)} />}

@@ -45,7 +45,7 @@ export function ChipBar({ bets, chip, setChip, disabled, compact }: { bets: numb
     <div className={`flex ${compact ? (bets.length > 5 ? 'gap-1' : 'gap-1.5') : 'gap-2'}`} role="radiogroup" aria-label="Mức cược mỗi lần bấm">
       {bets.map((b) => (
         <button key={b} role="radio" aria-checked={chip === b} disabled={disabled} onClick={() => setChip(b)}
-          className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl ${compact && bets.length > 5 ? 'text-[12px]' : 'text-sm'} font-black ${chip === b ? 'btn-gold' : 'bg-[#2a0308] text-[#fff2b8] shadow-[inset_0_0_0_1.5px_#b8862f]'}`}>
+          className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl ${compact && bets.length > 6 ? 'text-[11px]' : compact && bets.length > 5 ? 'text-[12px]' : 'text-sm'} font-black ${chip === b ? 'btn-gold' : 'bg-[#2a0308] text-[#fff2b8] shadow-[inset_0_0_0_1.5px_#b8862f]'}`}>
           {!compact && <i className="coin !size-3.5" />}{compact && b >= 1e9 ? `${b / 1e9}B` : compact && b >= 1_000_000 ? `${b / 1_000_000}M` : compact && b >= 1000 ? `${b / 1000}K` : fmt(b)}
         </button>
       ))}

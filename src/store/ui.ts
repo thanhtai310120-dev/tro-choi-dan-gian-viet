@@ -2,15 +2,16 @@ import { create } from 'zustand'
 
 export type Route =
   | { page: 'home' } | { page: 'modes' } | { page: 'solo' } | { page: 'local' } | { page: 'create' }
-  | { page: 'join'; code?: string } | { page: 'room' } | { page: 'g'; game: string } | { page: 'gplay' } | { page: 'table' } | { page: 'play' } | { page: 'guide' } | { page: 'about' } | { page: 'history' } | { page: 'account' } | { page: 'dq' } | { page: 'rh' } | { page: 'tx' } | { page: 'dhbc' } | { page: 'friends' } | { page: 'admin' } | { page: 'cr'; id: string } | { page: 'u'; id: string }
+  | { page: 'join'; code?: string } | { page: 'room' } | { page: 'g'; game: string } | { page: 'gplay' } | { page: 'table' } | { page: 'play' } | { page: 'guide' } | { page: 'about' } | { page: 'history' } | { page: 'account' } | { page: 'dq' } | { page: 'rh' } | { page: 'tx' } | { page: 's'; id: string } | { page: 'friends' } | { page: 'admin' } | { page: 'cr'; id: string } | { page: 'u'; id: string }
 
 const parse = (): Route => {
   // Dạng #trang hoặc #join-SEN-0482: chỉ dùng chữ, số và gạch nối để link chép đi đâu cũng mở đúng.
   const [, page, arg] = /^#\/?([a-z]*)[-/]?(.*)$/i.exec(location.hash) ?? []
-  const pages = ['modes', 'solo', 'local', 'create', 'room', 'play', 'guide', 'about', 'history', 'account', 'dq', 'rh', 'tx', 'dhbc', 'friends', 'admin']
+  const pages = ['modes', 'solo', 'local', 'create', 'room', 'play', 'guide', 'about', 'history', 'account', 'dq', 'rh', 'tx', 'friends', 'admin']
   if (page === 'join') return { page, code: arg ? decodeURIComponent(arg).toUpperCase() : undefined }
   if (page === 'g' && arg) return { page, game: arg }
-  if ((page === 'cr' || page === 'u') && arg) return { page, id: arg }
+  if ((page === 'cr' || page === 'u' || page === 's') && arg) return { page, id: arg }
+  if (page === 'dhbc') return { page: 's', id: 'dhbc' }
   if (page === 'gplay' || page === 'table') return { page }
   return { page: pages.includes(page) ? page : 'home' } as Route
 }

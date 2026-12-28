@@ -8,6 +8,7 @@ export const SOLO: SoloGame[] = [
   { id: 'dhbc', title: 'Đuổi Hình Bắt Chữ', sub: 'Một mình · +5K/câu', icon: '🧩', color: '#2f7a3a', page: L(() => import('../dhbc/Dhbc'), 'DuoiHinhBatChu') },
   { id: 'altp', title: 'Ai Là Triệu Phú', sub: '15 câu · tới 500K', icon: '💰', color: '#1e3a9a', page: L(() => import('../altp/Altp'), 'AiLaTrieuPhu') },
   { id: 'hop', title: 'Mở Hộp Mù', sub: '12 con giáp · mẫu ẩn', icon: '🎁', color: '#d0507a', page: L(() => import('../hop/Hop'), 'HopMu') },
+  { id: 'bia', title: 'Bi-a 8 bi', sub: 'Đấu máy · cược ≤1M', icon: '🎱', color: '#1f7a4a', page: L(() => import('../bia/Bia'), 'BiA') },
   { id: 'vtv', title: 'Vua Tiếng Việt', sub: 'Xếp chữ · 60 giây', icon: '👑', color: '#9a2a6a', page: L(() => import('../vtv/Vtv'), 'VuaTiengViet') },
 ]
 export const SOLO_IDS = SOLO.map((g) => g.id)

@@ -110,7 +110,7 @@ export function GameSetup({ game }: { game: string }) {
   const E = engineOf(game), m = META[game as GameId]
   const { name, set } = usePrefs(), table = useTable()
   const [mode, setMode] = useState<'solo' | 'local' | 'online'>('solo'), [settings, setSettings] = useState<Settings>(() => E?.defaults ?? {})
-  const [bots, setBots] = useState(() => Math.max(m ? Math.min(m.seats[1], game === 'masoi' ? 8 : game === 'noitu' ? 4 : 99) - 1 : 1, 1)), [people, setPeople] = useState(['Người chơi 1', 'Người chơi 2']), [room, setRoom] = useState('')
+  const [bots, setBots] = useState(() => Math.max(m ? Math.min(m.seats[1], game === 'masoi' ? 8 : game === 'noitu' || game === 'typhu' ? 4 : 99) - 1 : 1, 1)), [people, setPeople] = useState(['Người chơi 1', 'Người chơi 2']), [room, setRoom] = useState('')
   if (!E || !m) return <Page title="Trò chơi"><p className="panel p-5">Trò này đang được làm, bạn quay lại sau nhé.</p></Page>
   const max = m.seats[1], min = Math.max(E.min, 1), me = name.trim() || 'Bạn'
   const begin = (humans: string[], nBots: number) => {

@@ -7,6 +7,7 @@ import { oanquan } from './oanquan'
 import { cangua } from './cangua'
 import { noitu } from './noitu'
 import { masoi } from './masoi'
+import { typhu } from './typhu'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { tienlen, xidach, baicao, baucua, oanquan, cangua, noitu, masoi }
+export const ENGINES: Record<GameId, Engine<any, any>> = { tienlen, xidach, baicao, baucua, oanquan, cangua, noitu, masoi, typhu }
 export const engineOf = (g: string) => ENGINES[g as GameId] ?? null

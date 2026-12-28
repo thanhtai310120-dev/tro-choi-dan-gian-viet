@@ -98,5 +98,16 @@ export const META: Record<GameId, Meta> = {
       'Thiếu người thì máy vào cho đủ: máy cũng có vai, biết nói, nghi ngờ và bỏ phiếu. Bên thua trả xu, bên thắng chia nhau.',
     ],
   },
+  typhu: {
+    id: 'typhu', title: 'Cờ Tỷ Phú', blurb: 'Đổ xúc xắc đi quanh các tỉnh thành, mua đất, thu tiền thuê, xây nhà. 2 đến 4 người, có máy.', color: '#2a6ad0', seats: [2, 4],
+    fields: [{ key: 'rounds', label: 'Số vòng mỗi người', min: 5, max: 30, step: 1, unit: 'vòng' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+    rules: [
+      'Mỗi người có 15.000 tiền ván (tiền ảo trong ván, không phải xu). Đi qua ô Bắt đầu nhận 2.000.',
+      'Dừng ở ô đất chưa ai mua thì được mua. Dừng ở đất của người khác thì trả tiền thuê. Có đủ bộ cùng màu thì tiền thuê gấp đôi và được xây nhà (tối đa 3 nhà, thuê tăng mạnh).',
+      'Ô Cơ hội rút thẻ may rủi. Ô Thuế nộp 1.000. Ô Vào tù: về ô Thăm tù và mất 1 lượt.',
+      'Hết tiền là phá sản, đất trả về ngân hàng. Hết số vòng, ai nhiều tài sản nhất (tiền + đất + nhà) là Tỷ Phú.',
+      'Người thắng nhận xu cược từ mỗi người thua. Thiếu người thì thêm máy.',
+    ],
+  },
 }
-export const GAME_ORDER: GameId[] = ['masoi', 'noitu', 'tienlen', 'xidach', 'baicao', 'baucua', 'oanquan', 'cangua']
+export const GAME_ORDER: GameId[] = ['masoi', 'noitu', 'typhu', 'tienlen', 'xidach', 'baicao', 'baucua', 'oanquan', 'cangua']

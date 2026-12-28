@@ -8,6 +8,7 @@ import { OAnQuanBoard } from './OAnQuan'
 import { CaNguaBoard } from './CaNgua'
 import { NoiTuBoard } from './NoiTu'
 import { MaSoiBoard } from './MaSoi'
+import { TyPhuBoard } from './TyPhu'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type BoardProps = { v: any; me: number | null; act: (m: unknown) => void; now: number; busy?: boolean; humans?: number[]; setMe?: (i: number) => void; local?: boolean }
-export const BOARDS: Record<GameId, ComponentType<BoardProps>> = { tienlen: TienLenBoard, xidach: XiDachBoard, baicao: BaiCaoBoard, baucua: BauCuaBoard, oanquan: OAnQuanBoard, cangua: CaNguaBoard, noitu: NoiTuBoard, masoi: MaSoiBoard }
+export const BOARDS: Record<GameId, ComponentType<BoardProps>> = { tienlen: TienLenBoard, xidach: XiDachBoard, baicao: BaiCaoBoard, baucua: BauCuaBoard, oanquan: OAnQuanBoard, cangua: CaNguaBoard, noitu: NoiTuBoard, masoi: MaSoiBoard, typhu: TyPhuBoard }

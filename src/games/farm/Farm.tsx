@@ -42,7 +42,7 @@ export function NongTrai() {
   }, [apply, toast])
   useEffect(() => {
     if (!profile) return
-    rpc<FarmData>('farm_get', owner ? { p_uid: owner.uid } : {}).then(apply).catch((e) => setErr(e instanceof Error ? e.message : 'Nông trại đang bảo trì, quay lại sau nhé.'))
+    rpc<FarmData>('farm_get', owner ? { p_uid: owner.uid } : {}).then((d) => { setErr(''); apply(d) }).catch((e) => setErr(owner && e instanceof Error ? e.message : 'Nông trại đang được lắp trên máy chủ, quay lại sau ít phút nhé.'))
   }, [profile, owner, apply])
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000 + skew), 1000); return () => clearInterval(t) }, [skew])
 

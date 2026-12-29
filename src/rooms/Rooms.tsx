@@ -26,7 +26,7 @@ export function RoomsSection() {
   const mine = rooms?.find((r) => r.owner === profile?.id)
   return (
     <section aria-labelledby="rooms-h">
-      <div className="mb-2 flex items-baseline justify-between"><h2 id="rooms-h" className="font-slab text-lg font-black text-[#f7d36b]">Phòng trò chuyện</h2>{rooms && <span className="text-xs text-muted">{rooms.length} phòng</span>}</div>
+      <div className="mb-2 flex items-baseline justify-between"><h2 id="rooms-h" className="font-slab text-lg font-black text-[#f7d36b]">Phòng trò chuyện</h2>{rooms && rooms.length > 0 && <span className="text-xs text-muted">{rooms.length} phòng</span>}</div>
       {!profile ? <div className="panel p-4 text-sm">Đăng nhập bằng tài khoản để vào phòng trò chuyện, nói chuyện và tặng quà. <button className="btn btn-gold btn-sm mt-2" onClick={() => go('account')}>Đăng nhập</button></div> : <>
         <ul className="space-y-2">{(rooms ?? []).slice(0, 8).map((r) => (
           <li key={r.id}><button onClick={() => go('cr', r.id)} className="flex w-full items-center gap-3 rounded-[18px] bg-[#0004] p-2.5 text-left shadow-[inset_0_0_0_1px_#b8862f66] transition hover:bg-[#0006]">
@@ -36,7 +36,7 @@ export function RoomsSection() {
             {r.locked ? <span className="flex items-center gap-1 rounded-lg bg-[#f3c96a] px-1.5 py-0.5 text-[11px] font-extrabold text-[#5a0a12]"><Lock size={11} /> Khoá</span>
               : r.online > 0 ? <span className="text-[11px] font-extrabold text-[#7ee2a8]">● {r.seated.some((s) => s.mic) ? 'đang nói' : 'đang mở'}</span> : null}
           </button></li>))}
-          {rooms && !rooms.length && <li className="rounded-[18px] bg-[#0003] p-4 text-center text-sm text-muted">Chưa có phòng nào. Hãy là người mở phòng đầu tiên!</li>}</ul>
+</ul>
         {mine ? <button className="btn btn-soft mt-2 w-full" onClick={() => go('cr', mine.id)}><DoorOpen size={18} /> Vào phòng của bạn</button>
           : <button className="btn btn-gold mt-2 w-full" onClick={() => setBuy(true)}>Mua phòng của riêng bạn · {ROOM_PRICE.toLocaleString('vi-VN')} xu</button>}
         {buy && <BuyRoom onClose={() => setBuy(false)} />}
@@ -54,7 +54,7 @@ function BuyRoom({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal title="Mua phòng trò chuyện" onClose={onClose}>
-      <p className="mt-3 text-sm">Phòng của bạn giữ mãi, hiện trên trang chủ của mọi người và trang cá nhân của bạn. Bạn được ngồi ghế chủ phòng, đặt mật khẩu, khoá ghế, cấm chat, mời ra và chặn người quấy rối.</p>
+      <p className="mt-3 text-sm">Phòng của bạn giữ mãi, hiện trên trang chủ của bạn và của bạn bè đã kết bạn với bạn, cùng trang cá nhân của bạn. Bạn được ngồi ghế chủ phòng, đặt mật khẩu, khoá ghế, cấm chat, mời ra và chặn người quấy rối.</p>
       <label className="mt-3 block text-sm font-extrabold">Tên phòng<input className="field mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0004] px-3 py-2 text-sm"><span>Giá phòng <span className="text-muted">(ví có {xu.toLocaleString('vi-VN')})</span></span><b className="text-lg text-[#fff2b8]">{ROOM_PRICE.toLocaleString('vi-VN')} xu</b></div>
       <button className="btn btn-gold mt-3 w-full" disabled={busy || !name.trim() || xu < ROOM_PRICE} onClick={() => void buy()}>{xu < ROOM_PRICE ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua phòng'}</button>

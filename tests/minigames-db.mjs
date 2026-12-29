@@ -399,6 +399,7 @@ console.log('Phòng trò chuyện')
   const list = (await q(`select public.room_list() r`))[0].r
   ok(list.some((x) => x.id === rid && x.locked && x.owner_name === 'Chủ'), 'phòng hiện trong danh sách, có khoá')
   await asUser(db, a)
+  ok(!(await q(`select public.room_list() r`))[0].r.some((x) => x.id === rid), 'chưa kết bạn với chủ phòng thì không thấy phòng trong danh sách')
   ok(/ROOM_LOCKED/.test((await call(db, `select public.room_join($1)`, [rid])).err ?? ''), 'phòng khoá thì phải nhập mật khẩu')
   ok(/ROOM_BAD_PW/.test((await call(db, `select public.room_join($1, 'sai')`, [rid])).err ?? ''), 'sai mật khẩu không vào được')
   const pa = (await q(`select public.room_join($1, 'mk1234') r`, [rid]))[0].r

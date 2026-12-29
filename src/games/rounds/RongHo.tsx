@@ -57,7 +57,7 @@ export function RongHo() {
   const card = (i: number, style?: React.CSSProperties) => <PlayingCard key={i} c={isOpen(i) ? toCard(cards[i]!) : undefined} back={!isOpen(i)} className={isOpen(i) ? 'flip-in' : ''} style={style} />
   // Cầu của từng ô: 7 ván gần nhất, cũ bên trái, mới bên phải; trúng là dấu tích xanh, trượt là dấu chéo đỏ.
   const dots = (k: string) => st.recent.slice(0, 7).reverse().map((r) => !!r.keys?.includes(k))
-  const tp = (k: string) => ({ k, mul: mul[k] ?? 0, mine: st.mine[k] ?? 0, total: Math.max(st.pool?.[k]?.xu ?? 0, st.mine[k] ?? 0), hit: hit(k), dim: !!shown && !hit(k), can, dots: dots(k), miss: st.miss?.[k] ?? 0, onBet: bet, chip })
+  const tp = (k: string) => ({ k, mul: mul[k] ?? 0, mine: st.mine[k] ?? 0, total: st.mine[k] ?? 0, hit: hit(k), dim: !!shown && !hit(k), can, dots: dots(k), miss: st.miss?.[k] ?? 0, onBet: bet, chip })
   const side = (who: 'r' | 'h') => (
     <div className="flex w-[92px] flex-col items-center">
       {who === 'r' ? <DragonArt size={70} /> : <TigerArt size={70} />}
@@ -119,7 +119,7 @@ export function RongHo() {
 
 function Tile({ k, label, color, tall, mul, mine, total, hit, dim, can, dots, miss, onBet, chip }: { k: string; label: string; color?: string; tall?: boolean; mul: number; mine: number; total: number; hit: boolean; dim: boolean; can: boolean; dots: boolean[]; miss: number; onBet: (k: string, n: number) => Promise<void>; chip: number }) {
   return (
-    <button disabled={!can} onClick={() => void onBet(k, chip)} aria-label={`${label}, trả ${mulText(mul)}${total ? `, cả bàn đặt ${fmt(total)} xu` : ''}${mine ? `, bạn đặt ${fmt(mine)} xu` : ''}`}
+    <button disabled={!can} onClick={() => void onBet(k, chip)} aria-label={`${label}, trả ${mulText(mul)}${mine ? `, bạn đặt ${fmt(mine)} xu` : ''}`}
       className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[#3a0610] leading-tight transition-[box-shadow,filter] ${tall ? 'h-[84px]' : 'h-[74px]'} ${hit ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] shadow-[0_0_0_2.5px_#fff2b8,0_0_18px_#ffd56acc,inset_0_-3px_0_#d9bf8c]' : 'bg-[linear-gradient(#fffaf0,#f1dcb5)] shadow-[inset_0_-3px_0_#d9bf8c]'} ${dim ? 'brightness-[.78]' : ''} enabled:active:translate-y-0.5`}>
       {tall ? <b className="font-slab text-[17px] font-black" style={{ color }}>{label}</b> : <b className="text-[11.5px]">{label}</b>}
       <span className="text-[12.5px] font-black text-[#a00d24]">{mulText(mul)}</span>

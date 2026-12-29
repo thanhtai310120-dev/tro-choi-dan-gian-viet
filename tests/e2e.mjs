@@ -3,6 +3,8 @@
  * Cần: testdb.sh, fake-supabase.mjs, và bản build --mode test đang chạy ở BASE.
  */
 import { chromium } from 'playwright-core'
+/** Tài khoản mới tự nhận gói quà tân thủ: bấm Nhận quà cho hộp chào mừng đóng lại. */
+const newbie = async (p) => { try { await p.waitForSelector('text=Quà Tân Thủ', { timeout: 6000 }); await p.click('button:has-text("Nhận quà")') } catch { /* đã nhận trước đó */ } }
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4180/', OUT = process.env.OUT ?? '/tmp/loto-shots/', only = process.argv[2]
@@ -142,7 +144,7 @@ await section('account', async () => {
   await p.fill('input[autocomplete="username"]', name); await p.fill('input[autocomplete="new-password"] >> nth=0', 'matkhau1'); await p.fill('input[autocomplete="new-password"] >> nth=1', 'khac123')
   await p.click('button:has-text("Tạo tài khoản")'); ok(await p.isVisible('text=chưa giống nhau'), 'báo hai mật khẩu khác nhau')
   await p.fill('input[autocomplete="new-password"] >> nth=1', 'matkhau1'); await p.click('button:has-text("Tạo tài khoản")')
-  await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); ok(await p.isVisible(`text=${name}`), 'đăng ký xong, trang chủ hiện tên tài khoản')
+  await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); await newbie(p); ok(await p.isVisible(`text=${name}`), 'đăng ký xong, trang chủ hiện tên tài khoản')
   const row = (await db.query('select username, xu from public.profiles where username = $1', [name.toLowerCase()])).rows[0]
   ok(row && Object.keys(row).join() === 'username,xu', 'hồ sơ chỉ có tên đăng nhập, không có email hay số điện thoại')
   const uid = (await db.query('select id from public.profiles where username = $1', [name.toLowerCase()])).rows[0].id
@@ -163,7 +165,7 @@ await section('gift', async () => {
   const reg = async (name, pw) => {
     const p = await open(390, 844, { muteAll: true }, '#account'); await p.click('role=tab[name="Đăng ký"]')
     await p.fill('input[autocomplete="username"]', name); await p.fill('input[autocomplete="new-password"] >> nth=0', pw); await p.fill('input[autocomplete="new-password"] >> nth=1', pw)
-    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); return p
+    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); await newbie(p); return p
   }
   const t = Date.now() % 100000, an = `Gửi ${t}`, bn = `Nhận ${t}`
   const a = await reg(an, 'matkhau1'), b = await reg(bn, 'matkhau2')
@@ -187,14 +189,14 @@ await section('gift', async () => {
   ok(await a.isVisible('text=Tặng Nhận'), 'lịch sử hiện lần tặng')
   await a.waitForTimeout(5000); await a.fill(CODE, bCode); await a.waitForSelector(`text=Người nhận: ${bn}`); await a.click('button:has-text("100K")'); await a.screenshot({ path: '/tmp/gift.png', fullPage: true }); await a.fill(CODE, '')
   await b.goto(BASE + '#account'); await b.waitForSelector('[role=alert] >> text=/^\\+[0-9.]+ xu$/', { timeout: 25000 }); ok(true, 'người nhận thấy xu nổ báo quà'); await b.waitForTimeout(9000)
-  await b.waitForSelector('text=Nhận từ', { timeout: 8000 }); ok(await b.isVisible('text=1.501.000'), 'ví người nhận tăng 1.500.000 xu')
+  await b.waitForSelector('text=Nhận từ', { timeout: 8000 }); ok(await b.isVisible('text=2.501.000'), 'ví người nhận tăng 1.500.000 xu (đã có 1.000.000 quà tân thủ)')
   for (const x of [a, b]) await x.context().close()
 })
 await section('friends', async () => {
   const reg = async (name, pw) => {
     const p = await open(390, 844, { muteAll: true }, '#account'); await p.click('role=tab[name="Đăng ký"]')
     await p.fill('input[autocomplete="username"]', name); await p.fill('input[autocomplete="new-password"] >> nth=0', pw); await p.fill('input[autocomplete="new-password"] >> nth=1', pw)
-    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); return p
+    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); await newbie(p); return p
   }
   const t = Date.now() % 100000, an = `Hoa ${t}`, bn = `Đào ${t}`
   const a = await reg(an, 'matkhau1'), b = await reg(bn, 'matkhau2')
@@ -222,7 +224,7 @@ await section('rooms', async () => {
   const reg = async (name, pw) => {
     const p = await open(390, 844, { muteAll: true }, '#account'); await p.click('role=tab[name="Đăng ký"]')
     await p.fill('input[autocomplete="username"]', name); await p.fill('input[autocomplete="new-password"] >> nth=0', pw); await p.fill('input[autocomplete="new-password"] >> nth=1', pw)
-    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); return p
+    await p.click('button:has-text("Tạo tài khoản")'); await p.waitForSelector('text=Trò Chơi', { timeout: 10000 }); await newbie(p); return p
   }
   const t = Date.now() % 100000, an = `Long ${t}`, bn = `Giang ${t}`
   const a = await reg(an, 'matkhau1'), b = await reg(bn, 'matkhau2')

@@ -13,7 +13,7 @@ import { ChipBar, fmt, HistoryModal, LivePanel, mulText, Offline, PhaseBar, Resu
 const W = 390, H = 404, CX = 195, CY = 195, R = 140
 
 export function DuQuay() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal } = useRound('dq')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal, reveal } = useRound('dq')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const slots = useMemo(() => (st?.config.slots ?? []).filter((s) => s.mul > 0), [st?.config.slots])
   const trays = st?.config.trays ?? []
@@ -41,6 +41,8 @@ export function DuQuay() {
     return () => timers.forEach(clearTimeout)
   }, [result, start]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase === 'bet') { setLit(null); setDone(null) } }, [phase, start])
+  // Lật xong bài mới cập nhật số xu (cộng tiền thắng).
+  useEffect(() => { if (done === start) reveal(start) }, [done, start, reveal])
 
   if (!st) return <main className="mx-auto max-w-md px-4 pt-4"><RoundHeader title="Đu Quay" onOdds={() => undefined} onHistory={() => undefined} /><Offline err={err} retry={reload} /></main>
   const shown = done === start && result

@@ -24,7 +24,7 @@ const ORDER = [4, 0, 1, 2, 3, 5, 6, 7, 8]
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal } = useRound('rh')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now, repeat, lastTotal, reveal } = useRound('rh')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -42,6 +42,8 @@ export function RongHo() {
     return () => timers.forEach(clearTimeout)
   }, [result, start]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase === 'bet') { setOpen(0); setDone(null) } }, [phase, start])
+  // Lật xong bài mới cập nhật số xu (cộng tiền thắng).
+  useEffect(() => { if (done === start) reveal(start) }, [done, start, reveal])
 
   if (!st) return <main className="mx-auto max-w-md px-4 pt-4"><RoundHeader title="Rồng Hổ" onOdds={() => undefined} onHistory={() => undefined} /><Offline err={err} retry={reload} /></main>
   const mul = st.config.mul ?? {}

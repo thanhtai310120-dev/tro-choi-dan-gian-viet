@@ -39,6 +39,12 @@ export function useRound(game: Game) {
   const [st, setSt] = useState<RoundState | null>(null)
   const [err, setErr] = useState('')
   const skew = useRef(0)
+  /** Ván đã lật xong bài trên màn hình, và số xu máy chủ trả về đang chờ tới lúc đó mới hiện. */
+  const revealed = useRef(0), held = useRef<number | null>(null)
+  const reveal = useCallback((start: number) => {
+    revealed.current = start
+    if (held.current !== null) { useWallet.getState().set(held.current); held.current = null }
+  }, [])
   const samples = useRef<{ k: number; net: number }[]>([])
   const [now, setNow] = useState(Date.now())
   const busy = useRef(false)
@@ -61,7 +67,10 @@ export function useRound(game: Game) {
       if (pend.current.size) {
         // Đang có cược chưa được máy chủ xác nhận: giữ phần cược và số xu đang hiện để khỏi nhảy số.
         setSt((old) => (old && old.start_s === s.start_s ? { ...s, mine: old.mine, xu: old.xu } : s))
-      } else { setSt(s); useWallet.getState().set(Number(s.xu)) }
+      } else if (s.result && revealed.current !== s.start_s) {
+        // Ván vừa có kết quả nhưng chưa lật xong bài: giữ số xu đang hiện, lật xong mới cộng hoặc trừ.
+        held.current = Number(s.xu); setSt(s)
+      } else { held.current = null; setSt(s); useWallet.getState().set(Number(s.xu)) }
       // Vừa được chia hũ Jackpot của mốc 12 giờ trước: báo một lần.
       const jp = s.my_jp
       if (jp && Number(jp.xu) > 0) {
@@ -185,7 +194,7 @@ export function useRound(game: Game) {
     return () => { dead = true; if (ch) void ch.unsubscribe() }
   }, [game])
 
-  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online, repeat, lastTotal }
+  return { st, err, now, phase, start, into, period, result, fresh, bet, reload: load, online, repeat, lastTotal, reveal }
 }
 
 export const history = (game: Game) => rpc<{ mine: { start_s: number; amount: number; payout: number; choices: string; result: (DQResult & RHResult & Partial<TXResult>) | null }[]; top: { name: string; won: number }[] }>('round_history', { p_game: game })

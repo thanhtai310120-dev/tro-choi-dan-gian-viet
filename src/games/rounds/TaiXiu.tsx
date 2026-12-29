@@ -29,7 +29,7 @@ export function Die({ n, size = 40, className = '' }: { n: number; size?: number
 }
 
 export function TaiXiu() {
-  const { st, err, phase, into, period, result, start, bet, reload, online, now } = useRound('tx')
+  const { st, err, phase, into, period, result, start, bet, reload, online, now, reveal } = useRound('tx')
   const [chip, setChip] = useState(0), [odds, setOdds] = useState(false), [hist, setHist] = useState(false)
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
@@ -47,6 +47,8 @@ export function TaiXiu() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [result, start]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase === 'bet') { setStage('idle'); setDone(null) } }, [phase, start])
+  // Lật xong bài mới cập nhật số xu (cộng tiền thắng).
+  useEffect(() => { if (done === start) reveal(start) }, [done, start, reveal])
 
   if (!st) return <main className="mx-auto max-w-md px-4 pt-4"><RoundHeader title="Tài Xỉu" onOdds={() => undefined} onHistory={() => undefined} /><Offline err={err} retry={reload} /></main>
   const mul = st.config.mul ?? {}

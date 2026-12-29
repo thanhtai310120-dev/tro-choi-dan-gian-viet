@@ -140,8 +140,11 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
             <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-[#00000033] px-2.5 py-1">
               <span className="min-w-0 truncate"><b className={i < 3 ? 'text-[#f7d36b]' : ''}>{i + 1}.</b> {t.name}</span>
               <b className="shrink-0 text-[#7ee2a8]">+{fmt(t.won)}</b>
-            </li>)) : <li className="py-2 text-center text-xs text-muted">Chưa ai ăn ván nào.</li>}
+            </li>)) : <li className="py-2 text-center text-xs text-muted">Từ {clock(st.win_s ?? 0)} chưa ai ăn ván nào.</li>}
         </ol>
+      )}
+      {tab === 'top' && (
+        <p className="mt-1.5 px-0.5 text-[11px] text-muted">Tổng xu ăn từ {clock(st.win_s ?? 0)}. Bảng làm mới mỗi ngày lúc 0h và 12h.</p>
       )}
     </section>
   )

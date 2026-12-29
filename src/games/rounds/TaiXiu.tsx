@@ -141,7 +141,7 @@ function Odds({ mul, onClose }: { mul: Record<string, number>; onClose: () => vo
         <tbody>{(['t', 'x'] as const).map((k) => <tr key={k} className="border-t border-[#b8862f33]"><td className="py-1.5">{TX_NAME[k]} ({k === 't' ? '11–17' : '4–10'})</td><td className="text-right font-extrabold">{mulText(mul[k] ?? 0)}</td><td className="text-right">{P[k].toFixed(2).replace('.', ',')}%</td><td className="text-right text-muted">{Math.round((mul[k] ?? 0) * P[k])}%</td></tr>)}
           <tr className="border-t border-[#b8862f33]"><td className="py-1.5">Bão (ba hột giống nhau)</td><td className="text-right text-muted">cả hai thua</td><td className="text-right">2,78%</td><td /></tr></tbody>
       </table>
-      <p className="mt-3 text-xs text-muted">Được đặt cả hai cửa trong một ván. Mỗi ván 1% tiền cược dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho mọi người đã cược trong 12 giờ trước đó, theo tỉ lệ tổng xu cược. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
+      <p className="mt-3 text-xs text-muted">Được đặt cả hai cửa trong một ván. Mỗi ván 1% tiền cược dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho Top 10 người cược nhiều nhất trong 12 giờ trước đó, theo tỉ lệ tổng xu cược. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
     </Modal>
   )
 }

@@ -173,7 +173,7 @@ const uuid = () => crypto.randomUUID()
   const xp = async (u) => Number((await q(`select xu from public.wallets where user_id=$1`, [u]))[0].xu)
   const pot = Number((await q(`select jackpot from mg.config where game='rh'`))[0].jackpot)
   ok(await xp(p1) === 1000 + 7500 && await xp(p2) === 1000 + 2500, 'chia hũ 10.001 xu theo cược 3.000 : 1.000 → 7.500 và 2.500, gọi hai lần vẫn chia một lần')
-  ok(pot === 1, 'phần lẻ còn lại trong hũ')
+  ok(pot === 10000000, 'chia xong hũ tự nạp lại 10.000.000')
   const row = (await q(`select pot, total, players from mg.jp_payouts where game='rh' and window_s=$1`, [W]))[0]
   ok(Number(row.pot) === 10000 && Number(row.total) === 4000 && row.players === 2, 'ghi lại lần chia hũ')
   await asUser(db, p1)
@@ -324,7 +324,7 @@ console.log('Bạn bè và quà')
   ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.floor(500000 * x / 100), 0),
     `mỗi món nổ một tỉ lệ riêng, không trùng nhau (${g.pcts.join(', ')}%), tổng xu đúng bằng cộng từng món`)
   const cat = (await q(`select count(*)::int n, min(price)::bigint lo, max(price)::bigint hi from mg.gift_items`))[0]
-  ok(cat.n === 597 && Number(cat.lo) === 10000 && Number(cat.hi) === 50000000000000, '100 món quà thường và 497 quà VIP (tới 50.000 tỷ)')
+  ok(cat.n === 598 && Number(cat.lo) === 10000 && Number(cat.hi) === 50000000000000, '101 món quà thường (có Sao Tân Binh) và 497 quà VIP (tới 50.000 tỷ)')
   const avgK = async (k) => Number((await q(`select avg(x)::float a from (select unnest(mg.gift_pcts(1, $1)) x from generate_series(1, 3000)) z`, [k]))[0].a)
   const a1 = await avgK(0), a5 = await avgK(3)
   const mid = Number((await q(`select avg((x between 50 and 99)::int)::float m from (select unnest(mg.gift_pcts(1, 3)) x from generate_series(1, 3000)) z`))[0].m)

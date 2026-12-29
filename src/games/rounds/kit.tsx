@@ -148,6 +148,7 @@ export function LivePanel({ st, online, now, label }: { st: RoundState; online: 
 }
 
 const compact = short
+const JP_TOP = 10
 const hms = (sec: number) => { const t = Math.max(0, Math.floor(sec)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((v) => String(v).padStart(2, '0')).join(':') }
 const MEDAL = ['bg-[linear-gradient(#fff2b8,#e0a42c)] text-[#5a0a12]', 'bg-[linear-gradient(#ffffff,#b9c2cc)] text-[#2a3440]', 'bg-[linear-gradient(#f6c28f,#b0652c)] text-[#3a1606]']
 const avatarColor = (n: string) => ['#c8102e', '#1f7a5a', '#6b2fa0', '#d0661c', '#2a6fd0', '#9a6235'][[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6]
@@ -157,7 +158,10 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
   const myId = useAccount((s) => s.profile?.id)
   const on = new Set(online.map((o) => o.uid))
   const total = Number(st.win_total ?? 0), pot = Number(st.jackpot ?? 0), start = st.win_s ?? 0, end = st.win_e ?? 0
-  const list = (st.bettors ?? []).map((b) => ({ ...b, amount: Number(b.amount), pct: total ? Number(b.amount) / total * 100 : 0, share: total ? Math.floor(pot * Number(b.amount) / total) : 0 }))
+  // Chỉ Top 10 người cược nhiều nhất được chia hũ, theo tỉ lệ xu cược trong nhóm 10 người đó.
+  const sorted = [...(st.bettors ?? [])].map((b) => ({ ...b, amount: Number(b.amount) })).sort((a, b) => b.amount - a.amount)
+  const top10 = sorted.slice(0, JP_TOP).reduce((a, b) => a + b.amount, 0)
+  const list = sorted.map((b, i) => ({ ...b, pct: total ? b.amount / total * 100 : 0, share: i < JP_TOP && top10 ? Math.floor(pot * b.amount / top10) : 0 }))
   const sty = useStyles(list.slice(0, 50).map((b) => b.uid))
   const last = st.last_jp, mineJp = st.my_jp && st.my_jp.window_s === last?.window_s ? Number(st.my_jp.xu) : 0
   const elapsed = end > start ? Math.min(1, Math.max(0, (now / 1000 - start) / (end - start))) : 0
@@ -174,7 +178,7 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
         {!!sty(b.uid).vip && <VipTag n={sty(b.uid).vip!} small />}
         <b className="text-[13px] leading-tight tabular-nums text-[#fff2b8]" title={`${fmt(b.amount)} xu cược`}>{compact(b.amount)}</b>
         <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#00000059]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#e0a42c,#fff2b8)]" style={{ width: `${Math.max(4, b.pct)}%` }} /></span>
-        <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={`Dự kiến nhận ${fmt(b.share)} xu từ hũ`}>hũ +{compact(b.share)}</span>
+        <span className="mt-1 text-[10.5px] font-bold leading-tight text-[#7ee2a8]" title={i < JP_TOP ? `Dự kiến nhận ${fmt(b.share)} xu từ hũ` : 'Ngoài Top 10, chưa được chia hũ'}>{i < JP_TOP ? `hũ +${compact(b.share)}` : 'ngoài Top 10'}</span>
       </button></li>
     )
   }
@@ -188,7 +192,7 @@ function JackpotTop({ st, online, now, onPick }: { st: RoundState; online: { uid
       <ol className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Top đặt cược 12 giờ">
         {list.length ? list.map(card) : <li className="w-full rounded-xl bg-[#00000026] px-3 py-3 text-center text-xs text-muted">Từ {clock(start)} chưa ai đặt cược. Đặt cược để được chia hũ lúc {clock(end)}.</li>}
       </ol>
-      <p className="mt-1.5 px-0.5 text-[11px] text-muted">{list.length} người đã cược {fmt(total)} xu. Hết giờ, cả hũ chia cho mọi người đã cược từ {clock(start)} theo tỉ lệ tổng xu cược, không tính thắng thua.</p>
+      <p className="mt-1.5 px-0.5 text-[11px] text-muted">{list.length} người đã cược {fmt(total)} xu. Hết giờ, cả hũ chia cho Top 10 người cược nhiều nhất từ {clock(start)}, theo tỉ lệ xu cược của mỗi người trong Top 10, không tính thắng thua.</p>
       {last && Number(last.pot) > 0 ? (
         <p className="mt-1.5 rounded-lg bg-[#00000033] px-2.5 py-1.5 text-[11px]">
           Lần chia trước ({clock(last.window_s)}–{clock(last.window_s + 43200)}): <b className="text-[#f3c96a]">{fmt(Number(last.pot))} xu</b> cho {last.players} người

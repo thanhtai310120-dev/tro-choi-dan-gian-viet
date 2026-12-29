@@ -146,7 +146,7 @@ function Odds({ slots, trays, onClose }: { slots: DQSlot[]; trays: { k: string; 
             <td className="text-right font-extrabold">{s.mul ? mulText(s.mul) : s.tray ? 'ăn hết mâm' : '—'}</td><td className="text-right">{(s.p / 100).toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{s.mul ? `${Math.round(s.mul * s.p / 100)}%` : ''}</td></tr>))}
 </tbody>
       </table>
-      <p className="mt-3 text-xs text-muted">Mỗi ván 1% tổng tiền cược được dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho mọi người đã cược trong 12 giờ trước đó, theo tỉ lệ tổng xu cược của mỗi người. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
+      <p className="mt-3 text-xs text-muted">Mỗi ván 1% tổng tiền cược được dồn vào hũ Jackpot. Đúng 0h và 12h (giờ Việt Nam) cả hũ được chia cho Top 10 người cược nhiều nhất trong 12 giờ trước đó, theo tỉ lệ tổng xu cược của mỗi người. Xu chỉ để chơi vui trong web, không nạp, rút hay đổi ra tiền thật.</p>
     </Modal>
   )
 }

@@ -95,7 +95,7 @@ function Room({ id }: { id: string }) {
       <header className="flex items-center gap-2 px-3 pt-3">
         <button className="icon-btn" aria-label="Thu nhỏ phòng (vẫn ở trong phòng)" title="Thu nhỏ: vẫn ở trong phòng, bấm bong bóng để quay lại" onClick={() => go('home')}><ChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 leading-tight"><h1 className="title-gold flex items-center gap-1.5 text-[19px]"><span className="truncate">{r.name}</span><RoomBadge charm={r.charm} size={20} /></h1>
-          <button className="text-xs text-muted" onClick={() => setSheet('people')}>{r.locked && '🔒 '}Chủ phòng {r.owner_name} · <Users size={12} className="inline" /> {st.people.length} người</button></div>
+          <span className="flex items-center gap-1.5"><button className="min-w-0 truncate text-xs text-muted" onClick={() => setSheet('people')}>{r.locked && '🔒 '}Chủ phòng {r.owner_name} · <Users size={12} className="inline" /> {st.people.length} người</button>{!owner && <FollowButton room={r.id} />}</span></div>
         <button className="icon-btn" aria-label="Người trong phòng" onClick={() => setSheet('people')}><Users size={18} /></button>
         <button className="icon-btn" aria-label="Tuỳ chọn phòng" onClick={() => setSheet('menu')}><MoreHorizontal size={19} /></button>
         <button className="icon-btn" aria-label="Thoát phòng" title="Thoát phòng" onClick={quit}><LogOut size={18} /></button>
@@ -231,5 +231,23 @@ function RoomMenu({ st, onClose, act, refresh }: { st: RoomState; onClose: () =>
         <button className="btn btn-soft w-full" onClick={() => { useRoomSession.getState().leave(); go('home') }}><LogOut size={16} /> Thoát phòng</button>
       </div>
     </Modal>
+  )
+}
+
+/** Theo dõi phòng: phòng đã theo dõi hiện trong danh sách phòng ở trang chủ. */
+function FollowButton({ room }: { room: string }) {
+  const [f, setF] = useState<{ following: boolean; followers: number } | null>(null), [busy, setBusy] = useState(false)
+  useEffect(() => { rpc<{ following: boolean; followers: number }>('room_follow_get', { p_room: room }).then(setF).catch(() => setF(null)) }, [room])
+  if (!f) return null
+  const toggle = async () => {
+    setBusy(true)
+    try { const r = await rpc<{ following: boolean; followers: number }>('room_follow', { p_room: room, p_on: !f.following }); setF(r); toast(r.following ? 'Đã theo dõi phòng. Phòng sẽ hiện ở trang chủ của bạn.' : 'Đã bỏ theo dõi phòng.', 'good') }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { setBusy(false) }
+  }
+  return (
+    <button disabled={busy} onClick={() => void toggle()} aria-pressed={f.following}
+      className={`shrink-0 rounded-full px-2 py-px text-[11px] font-extrabold ${f.following ? 'bg-[#0005] text-[#f3c96a] shadow-[inset_0_0_0_1px_#b8862f]' : 'bg-[linear-gradient(#fff2b8,#e0a42c)] text-[#5a0a12]'}`}>
+      {f.following ? '✓ Đang theo dõi' : '+ Theo dõi'}{f.followers > 0 ? ` · ${f.followers}` : ''}
+    </button>
   )
 }

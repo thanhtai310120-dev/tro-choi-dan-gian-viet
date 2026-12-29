@@ -54,7 +54,7 @@ function BuyRoom({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal title="Mua phòng trò chuyện" onClose={onClose}>
-      <p className="mt-3 text-sm">Phòng của bạn giữ mãi, hiện trên trang chủ của bạn và của bạn bè đã kết bạn với bạn, cùng trang cá nhân của bạn. Bạn được ngồi ghế chủ phòng, đặt mật khẩu, khoá ghế, cấm chat, mời ra và chặn người quấy rối.</p>
+      <p className="mt-3 text-sm">Phòng của bạn giữ mãi, hiện trên trang chủ của bạn, của bạn bè và của người theo dõi phòng, cùng trang cá nhân của bạn. Bạn được ngồi ghế chủ phòng, đặt mật khẩu, khoá ghế, cấm chat, mời ra và chặn người quấy rối.</p>
       <label className="mt-3 block text-sm font-extrabold">Tên phòng<input className="field mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0004] px-3 py-2 text-sm"><span>Giá phòng <span className="text-muted">(ví có {xu.toLocaleString('vi-VN')})</span></span><b className="text-lg text-[#fff2b8]">{ROOM_PRICE.toLocaleString('vi-VN')} xu</b></div>
       <button className="btn btn-gold mt-3 w-full" disabled={busy || !name.trim() || xu < ROOM_PRICE} onClick={() => void buy()}>{xu < ROOM_PRICE ? 'Chưa đủ xu' : busy ? 'Đang mua…' : 'Mua phòng'}</button>

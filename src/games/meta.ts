@@ -5,7 +5,7 @@ export interface Meta { id: GameId; title: string; blurb: string; color: string;
 export const META: Record<GameId, Meta> = {
   tienlen: {
     id: 'tienlen', title: 'Tiến Lên', blurb: 'Bài lá miền Nam, 2 đến 4 người. Ai hết bài trước thì về nhất.', color: '#1D6E4E', seats: [2, 4],
-    fields: [{ key: 'bet', label: 'Mỗi bậc thắng thua', min: 1, max: 1000000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
+    fields: [{ key: 'bet', label: 'Mỗi bậc thắng thua', min: 1, max: 1_000_000_000_000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
     rules: [
       'Mỗi người 13 lá. Lá lớn dần từ 3 tới A rồi 2 (heo). Cùng số thì so chất: bích nhỏ nhất, rồi chuồn, rô, cơ.',
       'Ván đầu, ai cầm lá nhỏ nhất (thường là 3 bích) đi trước và phải đánh lá đó. Ván sau, người về nhất đi trước.',
@@ -17,7 +17,7 @@ export const META: Record<GameId, Meta> = {
   },
   xidach: {
     id: 'xidach', title: 'Xì Dzách', blurb: 'Rút bài sao cho gần 21 nút nhất, đấu với nhà cái. 1 đến 10 người.', color: '#7B2CBF', seats: [1, 10],
-    fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1000000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
+    fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1_000_000_000_000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
     rules: [
       'Chọn máy làm cái, bạn làm cái, hoặc lần lượt mỗi người làm cái một ván. Đầu ván mỗi nhà con tự chọn tiền cược (gõ số hoặc bấm nhanh), không quá số xu đang có.',
       'Mỗi nhà con được chia 2 lá, lần lượt rút thêm hoặc dằn (dừng). Nhà cái rút sau cùng, phải đủ 15 nút mới được dằn. Tối đa 5 lá. Bạn luôn tự bấm Dằn, kể cả khi đã quắc: không ai dằn hộ và người khác không biết bạn quắc cho tới lúc lật bài.',
@@ -30,7 +30,7 @@ export const META: Record<GameId, Meta> = {
   },
   baicao: {
     id: 'baicao', title: 'Bài Cào', blurb: 'Ba lá, so nút với nhà cái. Ba tiên là lớn nhất. 1 đến 10 người.', color: '#B9500A', seats: [1, 10],
-    fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1000000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }],
+    fields: [CAI, { key: 'bet', label: 'Mức cược gợi ý', min: 1, max: 1_000_000_000_000, step: 5, unit: 'xu', hint: 'Mỗi ván, nhà con tự chọn cược bao nhiêu tùy ý' }, { key: 'betSec', label: 'Thời gian đặt cược', min: 5, max: 60, step: 1, unit: 'giây' }],
     rules: [
       'Chọn máy làm cái, bạn làm cái, hoặc lần lượt mỗi người làm cái một ván. Đầu ván mỗi nhà con tự chọn tiền cược bao nhiêu tùy ý rồi bấm chốt.',
       'Mỗi người và nhà cái nhận 3 lá. Bạn có thể nặn từng lá cho hồi hộp rồi lật bài.',
@@ -52,7 +52,7 @@ export const META: Record<GameId, Meta> = {
   },
   oanquan: {
     id: 'oanquan', title: 'Ô Ăn Quan', blurb: 'Rải sỏi, ăn ô trống, giành quan. Hai người đấu trí.', color: '#8A5A2B', seats: [2, 2],
-    fields: [{ key: 'bet', label: 'Xu thắng thua mỗi ván', min: 1, max: 1000000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
+    fields: [{ key: 'bet', label: 'Xu thắng thua mỗi ván', min: 1, max: 1_000_000_000_000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 10, max: 90, step: 5, unit: 'giây' }],
     rules: [
       'Bàn có 10 ô dân (mỗi bên 5 ô, mỗi ô 5 sỏi) và 2 ô quan ở hai đầu, mỗi ô quan có 1 quan. Sỏi tính 1 điểm, quan tính 10 điểm.',
       'Tới lượt, chọn một ô dân bên mình còn sỏi, chọn hướng rồi rải mỗi ô một viên (rải cả vào ô quan).',
@@ -64,7 +64,7 @@ export const META: Record<GameId, Meta> = {
   },
   cangua: {
     id: 'cangua', title: 'Cờ Cá Ngựa', blurb: 'Gieo xúc xắc, xuất ngựa, đá ngựa đối thủ, về chuồng trước. 2 đến 4 người.', color: '#2160C4', seats: [2, 4],
-    fields: [{ key: 'horses', label: 'Số ngựa mỗi người', min: 1, max: 4, step: 1, unit: 'con', hint: '2 con cho ván nhanh, 4 con là luật đầy đủ' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 1, max: 1000000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 5, max: 60, step: 5, unit: 'giây' }],
+    fields: [{ key: 'horses', label: 'Số ngựa mỗi người', min: 1, max: 4, step: 1, unit: 'con', hint: '2 con cho ván nhanh, 4 con là luật đầy đủ' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 1, max: 1_000_000_000_000, step: 5, unit: 'xu' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 5, max: 60, step: 5, unit: 'giây' }],
     rules: [
       'Mỗi người một màu, ngựa bắt đầu trong chuồng. Gieo được 6 hoặc 1 mới được xuất ngựa ra ô xuất phát cùng màu.',
       'Ngựa đi theo chiều kim đồng hồ đúng số nút xúc xắc. Không được nhảy qua ngựa khác (kể cả ngựa của mình).',
@@ -77,7 +77,7 @@ export const META: Record<GameId, Meta> = {
   noitu: {
     id: 'noitu', title: 'Nối Từ', blurb: 'Nối từ ghép 2 tiếng thật nhanh, bí là mất tim. 2 đến 8 người, có máy chơi cùng.', color: '#B5367A', seats: [2, 8],
     fields: [{ key: 'lives', label: 'Số tim mỗi người', min: 1, max: 5, step: 1, unit: 'tim' }, { key: 'turnSec', label: 'Thời gian mỗi lượt', min: 6, max: 30, step: 2, unit: 'giây' },
-      { key: 'level', label: 'Máy chơi', options: [{ v: 'de', t: 'Dễ' }, { v: 'vua', t: 'Vừa' }, { v: 'kho', t: 'Khó' }] }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+      { key: 'level', label: 'Máy chơi', options: [{ v: 'de', t: 'Dễ' }, { v: 'vua', t: 'Vừa' }, { v: 'kho', t: 'Khó' }] }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1_000_000_000_000, step: 5, unit: 'xu' }],
     rules: [
       'Máy đưa ra một từ ghép 2 tiếng, ví dụ “quê nhà”. Người tới lượt phải nối một từ bắt đầu bằng tiếng cuối, ví dụ “nhà cửa”, rồi người sau nối “cửa sổ”…',
       'Từ phải có nghĩa (có trong từ điển tiếng Việt) và chưa ai dùng trong ván. Chỉ cần gõ tiếng thứ hai, tiếng đầu đã điền sẵn.',
@@ -89,7 +89,7 @@ export const META: Record<GameId, Meta> = {
   masoi: {
     id: 'masoi', title: 'Ma Sói', blurb: 'Vai bí mật, Sói cắn ban đêm, cả làng bỏ phiếu ban ngày. 5 đến 12 người, máy chơi cùng cho đủ vai.', color: '#2a2a6a', seats: [5, 12],
     fields: [{ key: 'nightSec', label: 'Thời gian ban đêm', min: 15, max: 90, step: 5, unit: 'giây' }, { key: 'daySec', label: 'Thời gian bàn bạc', min: 20, max: 180, step: 5, unit: 'giây' },
-      { key: 'voteSec', label: 'Thời gian bỏ phiếu', min: 10, max: 60, step: 5, unit: 'giây' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+      { key: 'voteSec', label: 'Thời gian bỏ phiếu', min: 10, max: 60, step: 5, unit: 'giây' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1_000_000_000_000, step: 5, unit: 'xu' }],
     rules: [
       'Mỗi người nhận một vai bí mật: Sói 🐺, Tiên Tri 🔮, Bảo Vệ 🛡️, Phù Thủy 🧪 hoặc Dân Làng 🧑‍🌾. 5–6 người có 1 Sói, 7–9 người 2 Sói, 10–12 người 3 Sói.',
       'Ban đêm: bầy Sói chọn 1 người để cắn (Sói thấy nhau và nói riêng được). Tiên Tri soi 1 người xem có phải Sói. Bảo Vệ che 1 người (không che cùng người 2 đêm liền). Phù Thủy có 1 bình cứu người bị cắn và 1 bình độc.',
@@ -100,7 +100,7 @@ export const META: Record<GameId, Meta> = {
   },
   typhu: {
     id: 'typhu', title: 'Cờ Tỷ Phú', blurb: 'Đổ xúc xắc đi quanh các tỉnh thành, mua đất, thu tiền thuê, xây nhà. 2 đến 4 người, có máy.', color: '#2a6ad0', seats: [2, 4],
-    fields: [{ key: 'rounds', label: 'Số vòng mỗi người', min: 5, max: 30, step: 1, unit: 'vòng' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1000000, step: 5, unit: 'xu' }],
+    fields: [{ key: 'rounds', label: 'Số vòng mỗi người', min: 5, max: 30, step: 1, unit: 'vòng' }, { key: 'bet', label: 'Xu thắng thua mỗi ván', min: 0, max: 1_000_000_000_000, step: 5, unit: 'xu' }],
     rules: [
       'Mỗi người có 15.000 tiền ván (tiền ảo trong ván, không phải xu). Đi qua ô Bắt đầu nhận 2.000.',
       'Dừng ở ô đất chưa ai mua thì được mua. Dừng ở đất của người khác thì trả tiền thuê. Có đủ bộ cùng màu thì tiền thuê gấp đôi và được xây nhà (tối đa 3 nhà, thuê tăng mạnh).',

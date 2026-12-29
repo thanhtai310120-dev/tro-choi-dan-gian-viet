@@ -117,7 +117,7 @@ function land(s: TPState, now: number, rng: (n: number) => number): TPState {
 export const typhu: Engine<TPState, TPMove> = {
   id: 'typhu', name: 'Cờ Tỷ Phú', min: 2, max: 4, autoNext: false, hidden: false,
   defaults: { rounds: 12, bet: 1000 },
-  clean: (r) => ({ rounds: clampInt(r.rounds, 5, 30, 12), bet: clampInt(r.bet, 0, 1000000, 1000) }),
+  clean: (r) => ({ rounds: clampInt(r.rounds, 5, 30, 12), bet: clampInt(r.bet, 0, 1_000_000_000_000, 1000) }),
   start(seats: Seat[], settings, prev, now, rng) {
     const st = typhu.clean(settings), n = seats.length, first = prev ? (prev.turn + 1) % n : rng(n)
     return {

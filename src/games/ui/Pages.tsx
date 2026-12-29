@@ -68,8 +68,8 @@ function FieldInput({ f, value, onChange }: { f: Field; value: Settings; onChang
 function SettingsFields({ m, value, onChange }: { m: Meta; value: Settings; onChange: (s: Settings) => void }) {
   return <>{m.fields.map((f) => <Row key={f.key} label={f.label} hint={f.hint}><FieldInput f={f} value={value} onChange={onChange} /></Row>)}</>
 }
-const QUICK_BETS = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]
-const short = (n: number) => (n >= 1000000 ? `${n / 1000000}M` : n >= 1000 ? `${n / 1000}K` : String(n))
+const QUICK_BETS = [1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]
+const short = (n: number) => (n >= 1e9 ? `${n / 1e9}B` : n >= 1000000 ? `${n / 1000000}M` : n >= 1000 ? `${n / 1000}K` : String(n))
 /** Mức cược hiện tại của bàn, để hiện trên thanh trên cùng. */
 const betText = (m: Meta, v: Settings) => { const f = m.fields.find((x) => x.key === 'bet'); return f ? `cược ${Number(v.bet ?? 0).toLocaleString('vi-VN')} xu` : '' }
 

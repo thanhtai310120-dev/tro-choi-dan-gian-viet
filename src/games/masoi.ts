@@ -212,7 +212,7 @@ function humansDone(s: MSState) {
 export const masoi: Engine<MSState, MSMove> = {
   id: 'masoi', name: 'Ma Sói', min: 5, max: 12, autoNext: false, hidden: true,
   defaults: { nightSec: 25, daySec: 45, voteSec: 20, bet: 1000 },
-  clean: (r) => ({ nightSec: clampInt(r.nightSec, 15, 90, 25), daySec: clampInt(r.daySec, 20, 180, 45), voteSec: clampInt(r.voteSec, 10, 60, 20), bet: clampInt(r.bet, 0, 1000000, 1000) }),
+  clean: (r) => ({ nightSec: clampInt(r.nightSec, 15, 90, 25), daySec: clampInt(r.daySec, 20, 180, 45), voteSec: clampInt(r.voteSec, 10, 60, 20), bet: clampInt(r.bet, 0, 1_000_000_000_000, 1000) }),
   start(seats: Seat[], settings, prev, now, rng) {
     const st = masoi.clean(settings), n = seats.length
     let s: MSState = {

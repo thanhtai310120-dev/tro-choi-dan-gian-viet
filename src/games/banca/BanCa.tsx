@@ -1,12 +1,12 @@
-/** Bắn Cá kiểu máy ăn xu: chơi xoay ngang, mỗi viên đạn tốn xu, trúng cá được trả theo hệ số. Tổng đạn mỗi lượt tối đa 1M xu. */
+/** Bắn Cá kiểu máy ăn xu: chơi xoay ngang, mỗi viên đạn tốn xu, trúng cá được trả theo hệ số. Không giới hạn tổng đạn, tùy số xu đang có. */
 import { useEffect, useRef, useState } from 'react'
 import { sfx } from '../../audio/sfx'
 import { go, useUI } from '../../store/ui'
 import { useWallet } from '../wallet'
 import { vn } from '../solo/daily'
 
-const LW = 1280, LH = 720, CAP = 1_000_000, RTP = 0.95
-const BETS = [100, 500, 1000, 2000, 5000, 10000]
+const LW = 1280, LH = 720, CAP = Number.MAX_SAFE_INTEGER, RTP = 0.95
+const BETS = [100, 500, 1000, 5000, 10000, 50000, 100000]
 interface Kind { name: string; mult: number; r: number; speed: number; body?: string; fin?: string; stripes?: number; emoji?: string; w: number }
 const KINDS: Kind[] = [
   { name: 'Cá vàng', mult: 2, r: 20, speed: 1.6, body: '#ffb02a', fin: '#ffe08a', stripes: 0, w: 30 },
@@ -167,7 +167,7 @@ export function BanCa() {
         <div className="pointer-events-none absolute inset-x-3 top-2 flex items-center gap-2">
           <button className="pointer-events-auto grid size-10 place-items-center rounded-full bg-black/60 text-xl font-black text-[#ffd200]" onClick={() => { flush(); go('home') }} aria-label="Quay lại">‹</button>
           <span className={`${pill} !text-[#ffd200]`}>🪙 {vn(shown)}</span>
-          <span className={pill}>Đã bắn {vn(s.spent)}/{vn(CAP)}</span>
+          <span className={pill}>Đã bắn {vn(s.spent)}</span>
           {s.won > 0 && <span className={pill}>Ăn {vn(s.won)}</span>}
           <span className="flex-1" />
           <button className={`${pill} pointer-events-auto ${lock ? '!bg-[#c8102e]' : ''}`} onClick={() => setLock(!lock)}>🎯 Tự ngắm</button>

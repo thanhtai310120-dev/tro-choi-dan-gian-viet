@@ -11,7 +11,7 @@ import { GROUP_NAME, judge, newTable, targets, type Table } from './rules'
 
 const RAIL = 30, COL = ['#fff', '#f4c21a', '#1d4fc4', '#d0202a', '#6a2aa8', '#f07a1a', '#1a8a4a', '#8a1a1a', '#111']
 const LEVELS = { de: 0.05, vua: 0.025, kho: 0.01 } as const
-const BETS = [0, 10000, 50000, 100000, 500000, 1000000]
+const BETS = [0, 10000, 100000, 1000000, 10000000, 100000000]
 type Level = keyof typeof LEVELS
 
 export function BiA() {

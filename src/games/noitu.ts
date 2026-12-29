@@ -69,7 +69,7 @@ function lose(s: NTState, why: string, now: number, rng: (n: number) => number):
 export const noitu: Engine<NTState, NTMove> = {
   id: 'noitu', name: 'Nối Từ', min: 2, max: 8, autoNext: false, hidden: false,
   defaults: { lives: 3, turnSec: 12, level: 'vua', bet: 1000 },
-  clean: (r) => ({ lives: clampInt(r.lives, 1, 5, 3), turnSec: clampInt(r.turnSec, 6, 30, 12), level: oneOf(r.level, LEVELS, 'vua'), bet: clampInt(r.bet, 0, 1000000, 1000) }),
+  clean: (r) => ({ lives: clampInt(r.lives, 1, 5, 3), turnSec: clampInt(r.turnSec, 6, 30, 12), level: oneOf(r.level, LEVELS, 'vua'), bet: clampInt(r.bet, 0, 1_000_000_000_000, 1000) }),
   start(seats: Seat[], settings, prev, now, rng) {
     const st = noitu.clean(settings), used = new Set<string>(), w = opener(used, rng)
     const first = prev ? (prev.turn + 1) % seats.length : rng(seats.length)

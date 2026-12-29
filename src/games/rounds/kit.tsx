@@ -1,10 +1,11 @@
 /** Các phần dùng chung của hai trò ván chung: thanh trên, thanh thời gian, chọn mức cược, khung kết quả, bảng lịch sử. */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft, History as HistoryIcon, Percent } from 'lucide-react'
+import { ChevronLeft, History as HistoryIcon, Percent, Settings2 } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { WalletBadge } from '../ui/Pages'
 import { go } from '../../store/ui'
 import { useAccount } from '../../online/account'
+import { rpc } from '../../online/backend'
 import { short } from '../../lib/num'
 import { PlayerSheet } from '../../social/PlayerSheet'
 import { Badge, Framed, useStyles } from '../../social/charm'
@@ -16,12 +17,22 @@ export const mulText = (m: number) => `×${String(m).replace('.', ',')}`
 
 /** Khi trò được mở bên trong phòng trò chuyện: nút quay lại đóng trò, không rời phòng. */
 export const EmbedClose = createContext<null | (() => void)>(null)
-export function RoundHeader({ title, onOdds, onHistory }: { title: string; onOdds: () => void; onHistory: () => void }) {
+let adminCache: boolean | null = null
+/** Tài khoản đang đăng nhập có phải admin không (hỏi máy chủ một lần). */
+function useIsAdmin() {
+  const profile = useAccount((a) => a.profile), [v, setV] = useState(adminCache ?? false)
+  useEffect(() => { if (!profile) { setV(false); return } if (adminCache !== null) { setV(adminCache); return } rpc<boolean>('is_admin', {}).then((x) => { adminCache = !!x; setV(!!x) }).catch(() => undefined) }, [profile])
+  return v
+}
+
+export function RoundHeader({ title, onOdds, onHistory, game }: { title: string; onOdds: () => void; onHistory: () => void; game?: Game }) {
+  const admin = useIsAdmin()
   const close = useContext(EmbedClose)
   return (
     <header className="flex items-center gap-2">
       <button className="icon-btn" aria-label={close ? 'Đóng trò, về phòng' : 'Quay lại sảnh'} onClick={() => (close ? close() : go('home'))}><ChevronLeft size={20} /></button>
       <h1 className="title-gold min-w-0 flex-1 truncate text-[22px] leading-tight">{title}</h1>
+      {admin && game && <button className="icon-btn" aria-label="Cài đặt mức cược (admin)" title="Cài đặt mức cược (chỉ admin)" onClick={() => go('admin', game)}><Settings2 size={18} /></button>}
       <button className="icon-btn" aria-label="Lịch sử của tôi" onClick={onHistory}><HistoryIcon size={18} /></button>
       <button className="icon-btn" aria-label="Bảng tỉ lệ" onClick={onOdds}><Percent size={17} /></button>
       <WalletBadge />

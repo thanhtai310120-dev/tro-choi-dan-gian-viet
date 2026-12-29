@@ -53,7 +53,7 @@ export function DuQuay() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-2.5 px-3.5 pt-3 pb-36">
-      <RoundHeader title="Đu Quay" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} />
+      <RoundHeader title="Đu Quay" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} game="dq" />
       <PhaseBar phase={phase} into={into} bet={st.bet_secs} show={st.show_secs} label={!st.enabled ? 'Trò đang tạm tắt' : phase === 'show' ? (shown ? 'Đã dừng' : 'Đang quay') : undefined}
         right={<span className="text-muted">Hũ {fmt(st.jackpot)}</span>} />
 
@@ -89,7 +89,7 @@ export function DuQuay() {
             <span className="leading-tight"><b className="block text-[13px]">Nổ {t.name}</b><span className="text-[10.5px] font-bold text-[#f3c96a]">ăn hết {t.keys.length} món {t.k === 'man' ? 'mặn' : 'ngọt'}</span></span>
           </div>))}
       </div>
-      {can && lastTotal > 0 && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
+      {can && lastTotal > 0 && lastTotal <= xu && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b> · {betIn}</> : can ? 'Chọn mức cược ở dưới rồi bấm vào món để đặt. Nổ mâm thì mọi món trong mâm đều trúng.' : 'Đợi ván sau để đặt cược.'}</p>
 
       <div className="flex items-center gap-1.5 rounded-2xl bg-[linear-gradient(#7d1222,#4e0912)] px-2.5 py-2 shadow-[0_0_0_1px_#b8862f]">

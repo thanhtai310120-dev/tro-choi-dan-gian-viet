@@ -78,7 +78,7 @@ export function TaiXiu() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-2.5 px-3 pt-3 pb-40">
-      <RoundHeader title="Tài Xỉu" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} />
+      <RoundHeader title="Tài Xỉu" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} game="tx" />
       <PhaseBar phase={phase} into={into} bet={st.bet_secs} show={st.show_secs} label={!st.enabled ? 'Trò đang tạm tắt' : phase === 'show' ? (shown ? 'Đã mở bát' : 'Đang lắc') : undefined}
         right={<span className="flex gap-[3px]" aria-label="Kết quả các ván gần đây">{st.recent.slice(0, 8).reverse().map((r, i) => <i key={i} className="size-2.5 rounded-full shadow-[0_0_0_1px_#0006]" style={{ background: COLOR[(r.win as 't' | 'x' | 'b') ?? 'b'] ?? '#888' }} />)}</span>} />
 

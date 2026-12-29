@@ -1,4 +1,5 @@
 /** Trang quản trị hai trò ván chung. Chỉ tài khoản có tên trong bảng mg.admins (mặc định: Tài) mới mở được; máy chủ kiểm lại ở mọi lệnh. */
+import { useUI } from '../store/ui'
 import { useCallback, useEffect, useState } from 'react'
 import { Download, RefreshCw, Save } from 'lucide-react'
 import { Page, Segmented, Toggle } from '../components/ui'
@@ -28,7 +29,8 @@ export function AdminPage() {
 }
 
 function Panel() {
-  const [game, setGame] = useState<Game>('dq')
+  const start = useUI((u) => u.route), first = start.page === 'admin' && start.id && ['dq', 'rh', 'tx'].includes(start.id) ? (start.id as Game) : 'dq'
+  const [game, setGame] = useState<Game>(first)
   const [ov, setOv] = useState<Overview | null>(null), [cfg, setCfg] = useState<Config | null>(null)
   const [tx, setTx] = useState<Tx[]>([]), [busy, setBusy] = useState(false), [gifts, setGifts] = useState<GiftRow[]>([])
   useEffect(() => { rpc<GiftRow[]>('admin_gifts', { p_limit: 200 }).then(setGifts).catch(() => undefined) }, [])

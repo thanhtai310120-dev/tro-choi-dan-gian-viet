@@ -63,7 +63,7 @@ export function RongHo() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-2.5 px-3 pt-3 pb-40">
-      <RoundHeader title="Rồng Hổ" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} />
+      <RoundHeader title="Rồng Hổ" onOdds={() => setOdds(true)} onHistory={() => setHist(true)} game="rh" />
       <PhaseBar phase={phase} into={into} bet={st.bet_secs} show={st.show_secs} label={!st.enabled ? 'Trò đang tạm tắt' : phase === 'show' ? (shown ? 'Đã lật bài' : 'Đang chia bài') : undefined}
         right={<span className="flex gap-[3px]" aria-label="Bên thắng các ván gần đây">{st.recent.slice(0, 8).reverse().map((r, i) => <i key={i} className="size-2.5 rounded-full shadow-[0_0_0_1px_#0006]" style={{ background: r.win === 'r' ? '#e0263c' : r.win === 'h' ? '#3a7fd0' : '#f3c96a' }} />)}</span>} />
 
@@ -90,7 +90,7 @@ export function RongHo() {
           </div>
         </div>
       </section>
-      {can && lastTotal > 0 && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
+      {can && lastTotal > 0 && lastTotal <= xu && !stake && <button className="btn btn-soft btn-sm w-full" onClick={repeat}>↻ Đặt như ván trước · {fmt(lastTotal)} xu</button>}
       <p className="min-h-4 text-xs text-muted">{stake ? <>Đã đặt ván này: <b className="text-[#fff2b8]">{fmt(stake)} xu</b></> : can ? 'Chọn mức cược ở dưới rồi bấm vào ô để đặt.' : 'Đợi ván sau để đặt cược.'}</p>
       <LivePanel st={st} online={online} now={now} label={(k) => RH_NAME[k] ?? k} />
 

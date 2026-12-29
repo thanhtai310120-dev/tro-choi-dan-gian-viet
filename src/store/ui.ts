@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type Route =
   | { page: 'home' } | { page: 'modes' } | { page: 'solo' } | { page: 'local' } | { page: 'create' }
-  | { page: 'join'; code?: string } | { page: 'room' } | { page: 'g'; game: string } | { page: 'gplay' } | { page: 'table' } | { page: 'play' } | { page: 'guide' } | { page: 'about' } | { page: 'history' } | { page: 'account' } | { page: 'dq' } | { page: 'rh' } | { page: 'tx' } | { page: 's'; id: string } | { page: 'friends' } | { page: 'admin' } | { page: 'cr'; id: string } | { page: 'u'; id: string }
+  | { page: 'join'; code?: string } | { page: 'room' } | { page: 'g'; game: string } | { page: 'gplay' } | { page: 'table' } | { page: 'play' } | { page: 'guide' } | { page: 'about' } | { page: 'history' } | { page: 'account' } | { page: 'dq' } | { page: 'rh' } | { page: 'tx' } | { page: 's'; id: string } | { page: 'friends' } | { page: 'admin'; id?: string } | { page: 'cr'; id: string } | { page: 'u'; id: string }
 
 const parse = (): Route => {
   // Dạng #trang hoặc #join-SEN-0482: chỉ dùng chữ, số và gạch nối để link chép đi đâu cũng mở đúng.
@@ -12,6 +12,7 @@ const parse = (): Route => {
   if (page === 'g' && arg) return { page, game: arg }
   if ((page === 'cr' || page === 'u' || page === 's') && arg) return { page, id: arg }
   if (page === 'dhbc') return { page: 's', id: 'dhbc' }
+  if (page === 'admin' && arg) return { page: 'admin', id: arg }
   if (page === 'gplay' || page === 'table') return { page }
   return { page: pages.includes(page) ? page : 'home' } as Route
 }

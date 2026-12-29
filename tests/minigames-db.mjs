@@ -163,7 +163,7 @@ const uuid = () => crypto.randomUUID()
   ok((cur + 25200) % 43200 === 0, 'mốc 12 giờ bắt đầu lúc 0h hoặc 12h giờ Việt Nam')
   const W = cur - 43200 * 3
   await q(`delete from mg.bets where game='rh' and start_s >= $1 and start_s < $2`, [W, W + 43200])
-  await q(`delete from mg.jp_payouts where game='rh' and window_s = $1`, [W])
+  await q(`delete from mg.jp_payouts where game='rh' and window_s >= $1`, [W])
   await q(`update mg.config set jackpot = 10001 where game='rh'`)
   const p1 = await mkUser(), p2 = await mkUser()
   for (const x of [p1, p2]) { await asUser(db, x); await q(`select public.wallet_get()`) }

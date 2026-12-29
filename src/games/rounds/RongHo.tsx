@@ -19,8 +19,8 @@ const TILES = {
 } as const
 export const RH_NAME: Record<string, string> = { r: 'Rồng thắng', h: 'Hổ thắng', d: 'Hòa', sc: 'Đồng chất / Liền kề', pr: 'Một đôi trên tay', aa: 'Đôi A trên tay', w1: 'Mậu thầu / Một đôi', w2: 'Thú', w3: 'Sám / Sảnh / Thùng', w4: 'Cù lũ', w5: 'Tứ quý / Thùng phá sảnh' }
 /** Lá của máy chủ (hạng 0 là 2 … 12 là A) đổi sang mã lá của bộ bài trong web (0 là 3 … 11 là A, 12 là 2). */
-/** Thứ tự lật: lá đầu Rồng, lá đầu Hổ (lật từ lúc mở ván), lá hai Rồng, lá hai Hổ, rồi 5 lá chung. */
-const ORDER = [0, 2, 1, 3, 4, 5, 6, 7, 8]
+/** Thứ tự lật: lá chung đầu tiên (lật từ lúc mở ván), hai lá Rồng, hai lá Hổ, rồi 4 lá chung còn lại. */
+const ORDER = [4, 0, 1, 2, 3, 5, 6, 7, 8]
 const toCard = (c: number) => { const p = c >> 2; return ((p === 0 ? 12 : p - 1) << 2) | (c & 3) }
 
 export function RongHo() {
@@ -29,16 +29,16 @@ export function RongHo() {
   const xu = useWallet((w) => w.xu), me = usePrefs((p) => p.name) || 'Khách'
   useEffect(() => { if (st && !st.bets.includes(chip)) setChip(st.bets[0]) }, [st, chip])
 
-  // Mở ván lật ngay lá đầu của Rồng và Hổ; hết giờ cược lật nốt lá thứ hai của mỗi bên rồi 5 lá chung.
+  // Mở ván lật ngay lá chung đầu tiên ở hàng trên; hết giờ cược lật hai lá Rồng, hai lá Hổ rồi 4 lá chung còn lại.
   const [open, setOpen] = useState(0), [done, setDone] = useState<number | null>(null)
   const animFor = useRef(0)
   useEffect(() => {
     if (!st || !result || animFor.current === start) return
     animFor.current = start
     if (into - st.bet_secs > 3) { setOpen(9); setDone(start); return }
-    setOpen(2)
-    const timers = Array.from({ length: 7 }, (_, i) => window.setTimeout(() => { setOpen(i + 3); sfx.tap() }, 250 + i * 380))
-    timers.push(window.setTimeout(() => { setDone(start); if (st.my_payout) sfx.win(); else sfx.reveal() }, 250 + 7 * 380 + 300))
+    setOpen(1)
+    const timers = Array.from({ length: 8 }, (_, i) => window.setTimeout(() => { setOpen(i + 2); sfx.tap() }, 250 + i * 350))
+    timers.push(window.setTimeout(() => { setDone(start); if (st.my_payout) sfx.win(); else sfx.reveal() }, 250 + 8 * 350 + 300))
     return () => timers.forEach(clearTimeout)
   }, [result, start]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase === 'bet') { setOpen(0); setDone(null) } }, [phase, start])
@@ -49,9 +49,9 @@ export function RongHo() {
   const hit = (k: string) => !!shown && result!.keys.includes(k)
   const can = phase === 'bet' && st.enabled
   const stake = Object.values(st.mine).reduce((a, b) => a + b, 0)
-  const peek = st.start_s === start && st.peek?.length === 2 ? st.peek : null
-  const cards: (number | undefined)[] = result ? [...result.r, ...result.h, ...result.b] : [peek?.[0], undefined, peek?.[1]]
-  const isOpen = (i: number) => cards[i] !== undefined && (i === 0 || i === 2 || ORDER.indexOf(i) < open)
+  const peek = st.start_s === start && st.peek?.length ? st.peek[0] : undefined
+  const cards: (number | undefined)[] = result ? [...result.r, ...result.h, ...result.b] : [undefined, undefined, undefined, undefined, peek]
+  const isOpen = (i: number) => cards[i] !== undefined && (i === 4 || ORDER.indexOf(i) < open)
   const card = (i: number, style?: React.CSSProperties) => <PlayingCard key={i} c={isOpen(i) ? toCard(cards[i]!) : undefined} back={!isOpen(i)} className={isOpen(i) ? 'flip-in' : ''} style={style} />
   // Cầu của từng ô: 7 ván gần nhất, cũ bên trái, mới bên phải; trúng là dấu tích xanh, trượt là dấu chéo đỏ.
   const dots = (k: string) => st.recent.slice(0, 7).reverse().map((r) => !!r.keys?.includes(k))
@@ -102,7 +102,7 @@ export function RongHo() {
       {shown ? <ResultCard left={period - into}
         head={st.my_payout ? `Bạn nhận ${fmt(st.my_payout)} xu` : stake ? 'Ván này chưa trúng' : result!.win === 'd' ? 'Hai bên hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng`}
         line={`${result!.win === 'd' ? 'Hòa' : `${result!.win === 'r' ? 'Rồng' : 'Hổ'} thắng bằng ${HAND[Math.max(result!.rc, result!.hc)]}`}${stake ? ` · trúng ${result!.keys.filter((k) => st.mine[k]).length} ô` : ''}`}
-        sub="Lá đầu mỗi bên lật từ lúc mở ván, các lá còn lại chia sau khi hết giờ cược" />
+        sub="Lá chung đầu tiên lật từ lúc mở ván, các lá còn lại chia sau khi hết giờ cược" />
         : <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(#2a0308f2,#150103)] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-1px_0_#b8862f]">
           <div className="mx-auto flex max-w-md items-center gap-2">
             <span className="flex min-w-0 flex-1 items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#c8102e] font-black shadow-[0_0_0_2px_#f3c96a]">{me.slice(0, 1).toUpperCase()}</span><span className="min-w-0 text-xs leading-tight"><b className="block truncate">{me}</b><span className="whitespace-nowrap font-extrabold tabular-nums text-[#f7d36b]">{full(xu)} xu</span></span></span>
@@ -134,7 +134,7 @@ const PROB: Record<string, number> = { r: 47.92, h: 47.87, d: 4.22, sc: 58.11, p
 function Odds({ mul, onClose }: { mul: Record<string, number>; onClose: () => void }) {
   return (
     <Modal title="Bảng tỉ lệ Rồng Hổ" onClose={onClose}>
-      <p className="mb-3 text-sm text-muted">Mỗi ván máy chủ xáo bộ bài 52 lá. Vừa mở ván, lá đầu của Rồng và lá đầu của Hổ được lật ngửa để bạn xem trước khi đặt; hết giờ đặt cược máy chủ mới chia nốt lá thứ hai của mỗi bên và 5 lá chung. Bên nào ghép được bộ 5 lá mạnh hơn thì thắng; hòa thì cược Rồng, Hổ đều thua. Xác suất tính từ 2 triệu ván chia thử.</p>
+      <p className="mb-3 text-sm text-muted">Mỗi ván máy chủ xáo bộ bài 52 lá. Vừa mở ván, lá đầu tiên trong 5 lá chung được lật ngửa để bạn xem trước khi đặt; hết giờ đặt cược máy chủ mới chia 2 lá Rồng, 2 lá Hổ và 4 lá chung còn lại. Bên nào ghép được bộ 5 lá mạnh hơn thì thắng; hòa thì cược Rồng, Hổ đều thua. Xác suất tính từ 2 triệu ván chia thử.</p>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-xs text-[#f3c96a]"><th className="pb-1">Ô</th><th className="pb-1 text-right">Trả</th><th className="pb-1 text-right">Xác suất</th><th className="pb-1 text-right">Hoàn trả</th></tr></thead>
         <tbody>{Object.keys(PROB).map((k) => <tr key={k} className="border-t border-[#b8862f33]"><td className="py-1.5">{RH_NAME[k]}</td><td className="text-right font-extrabold">{mulText(mul[k] ?? 0)}</td><td className="text-right">{PROB[k].toLocaleString('vi-VN')}%</td><td className="text-right text-muted">{Math.round((mul[k] ?? 0) * PROB[k])}%</td></tr>)}</tbody>

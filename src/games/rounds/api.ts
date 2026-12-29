@@ -31,7 +31,7 @@ export interface RoundState {
   bettors?: { uid: string; name: string; amount: number }[]
   last_jp?: { window_s: number; pot: number; total: number; players: number } | null
   my_jp?: { window_s: number; xu: number } | null
-  /** Rồng Hổ: lá đầu của Rồng và của Hổ, lật ngay khi mở ván. */
+  /** Rồng Hổ: lá chung đầu tiên, lật ngay khi mở ván. */
   peek?: number[]
 }
 

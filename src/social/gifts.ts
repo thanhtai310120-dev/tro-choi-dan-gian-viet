@@ -7,6 +7,9 @@ import { VIP_GIFTS } from './vip'
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6
 export interface GiftItem { k: string; name: string; price: number; e: string; vip?: number }
 
+/** Quà Tân Binh: không bán, chỉ có trong túi quà (gói tân thủ), tặng miễn phí. */
+export const NEWBIE_GIFT: GiftItem = { k: 'tanbinh', name: 'Sao Tân Binh', price: 10_000, e: '🌟' }
+
 export const GIFTS: GiftItem[] = [
   { k: 'mai', name: 'Hoa mai', price: 10_000, e: '🌼' },
   { k: 'keo', name: 'Kẹo dừa', price: 10_000, e: '🍬' },
@@ -110,7 +113,7 @@ export const GIFTS: GiftItem[] = [
   { k: 'vutru', name: 'Vạn tinh tú', price: 2_000_000_000, e: '🌟' },
 ]
 /** Tra cứu mọi món (kể cả quà VIP; quà VIP không nằm trong danh sách thường). */
-export const GIFT = Object.fromEntries([...GIFTS.map((g) => [g.k, g]), ...VIP_GIFTS.map((g) => [g.k, { k: g.k, name: g.name, price: g.price, e: g.glyph, vip: g.n }])]) as Record<string, GiftItem>
+export const GIFT = Object.fromEntries([[NEWBIE_GIFT.k, NEWBIE_GIFT], ...GIFTS.map((g) => [g.k, g]), ...VIP_GIFTS.map((g) => [g.k, { k: g.k, name: g.name, price: g.price, e: g.glyph, vip: g.n }])]) as Record<string, GiftItem>
 export const tierOf = (price: number): Tier => (price >= 1e9 ? 6 : price >= 12_000_000 ? 5 : price >= 4_000_000 ? 4 : price >= 600_000 ? 3 : price >= 60_000 ? 2 : 1)
 export const TIER_NAME: Record<Tier, string> = { 1: 'Bình dân', 2: 'Sang', 3: 'Quý', 4: 'Huyền thoại', 5: 'Thần thoại', 6: 'Chí tôn' }
 export const priceLabel = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN')} tỷ` : n >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN')}M` : `${n / 1e3}K`)

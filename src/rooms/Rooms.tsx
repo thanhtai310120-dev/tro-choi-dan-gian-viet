@@ -11,7 +11,7 @@ import { useFriends, PAGE_NAME } from '../social/store'
 import { GiftShop } from '../social/GiftShop'
 import { ItemArt } from '../social/art'
 import { GIFT } from '../social/gifts'
-import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, forgetStyle, needText, unlocked, useStyles, type Style } from '../social/charm'
+import { Badge, BUBBLES, FRAMES, Framed, LEVELS, NO_STYLE, ROOM_BG, forgetStyle, needText, perkUntil, unlocked, useStyles, type Style } from '../social/charm'
 import { VIP_GIFTS, VIP_MAX, VIP_NAME, VIP_SETS, VipArt, VipTag, vipPrice } from '../social/vip'
 import { priceLabel } from '../social/gifts'
 import { short } from '../lib/num'
@@ -146,11 +146,11 @@ function CharmCard({ st, self, onSaved }: { st: Style; self: boolean; onSaved: (
   }
   const pick = (title: string, all: Record<number, { name: string }>, val: number, key: 'frame' | 'bubble' | 'bg', show: (n: number) => ReactNode) => (
     <div className="mt-3"><b className="text-sm text-[#ffe9c2]">{title}</b>
-      <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={title}>{Object.keys(all).map(Number).map((n) => {
+      <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={title}>{Object.keys(all).map(Number).sort((a, b) => (a >= 900 ? -1 + a / 1e4 : a) - (b >= 900 ? -1 + b / 1e4 : b)).map((n) => {
         const open = unlocked(n, st)
         return <button key={n} role="radio" aria-checked={val === n} disabled={!open || busy} onClick={() => void save({ [key]: n })}
           className={`flex w-[78px] shrink-0 flex-col items-center gap-1 rounded-2xl p-1.5 text-[10.5px] ${val === n ? 'bg-[linear-gradient(#fffaf0,#ffe7b0)] text-[#3a0610]' : 'bg-[#0004]'} ${open ? '' : 'opacity-45'}`}>
-          {show(n)}<span className="leading-tight">{all[n].name}</span><span className={val === n ? 'text-[#a00d24]' : 'text-muted'}>{open ? (val === n ? 'Đang dùng' : 'Đã mở') : needText(n)}</span></button>
+          {show(n)}<span className="leading-tight">{all[n].name}</span><span className={val === n ? 'text-[#a00d24]' : 'text-muted'}>{open ? (val === n ? 'Đang dùng' : n >= 900 ? `Còn ${Math.max(1, Math.ceil((new Date(perkUntil(n, st)!).getTime() - Date.now()) / 864e5))} ngày` : 'Đã mở') : needText(n)}</span></button>
       })}</div></div>)
   return (
     <section className="panel p-3" aria-labelledby="charm-h">

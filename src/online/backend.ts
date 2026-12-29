@@ -45,6 +45,7 @@ const MESSAGES: Record<string, string> = {
   FARM_LOCKED_PLOT: 'Ô đất này chưa mở, lên cấp để mở thêm.', FARM_LOW_LEVEL: 'Cây này cần cấp cao hơn.', FARM_PLOT_BUSY: 'Ô đất đang có cây.',
   FARM_NOT_YET: 'Chưa cần chăm ô này.', FARM_NOTHING_RIPE: 'Chưa có cây nào chín.', FARM_NOTHING_TO_SELL: 'Kho đang trống.',
   FARM_STOLEN_ALREADY: 'Ô này bạn hái rồi, để phần người khác nhé.', FARM_GUARDED: 'Ô này đã bị hái đủ phần, chủ vườn giữ phần còn lại.',
+  NO_BAG: 'Túi quà đã hết món này.', BAG_ONE: 'Quà trong túi tặng từng món một.',
   NOT_CONFIGURED: 'Bản này chưa nối máy chủ online.', NETWORK: 'Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.',
 }
 export class OnlineError extends Error { code: string; constructor(code: string) { super(MESSAGES[code] ?? `Máy chủ báo lỗi: ${code}`); this.code = code } }

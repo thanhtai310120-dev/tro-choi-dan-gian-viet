@@ -150,6 +150,9 @@ export function VipTag({ n, small }: { n: number; small?: boolean }) {
 // ---------- Viền avatar: mỗi mã một kiểu vẽ ----------
 export const FRAME_NAME: Record<number, string> = { 0: 'Mặc định', 4: 'Ngọc Bích', 6: 'Kim Long', 8: 'Kỳ Lân', 10: 'Thần Thoại', 102: 'Lưu Ly VIP 2', 110: 'Hoàng Kim', 111: 'Bạch Ngọc', 112: 'Hồng Liên', 113: 'Thanh Long', 114: 'Bạch Hổ', 115: 'Chu Tước', 116: 'Huyền Vũ', 117: 'Lân Ngọc', 118: 'Kim Phụng', 119: 'Cửu Long', 120: 'Chí Tôn', 130: 'Tinh Hà', 140: 'Nhật Nguyệt', 150: 'Băng Tuyết', 160: 'Hỏa Diệm', 170: 'Lôi Điện', 180: 'Cửu Thiên', 190: 'Hỗn Độn', 200: 'Vô Cực', 210: 'Thiên Thanh', 220: 'Hồng Ngọc', 230: 'Lục Bảo', 240: 'Tử Tinh', 250: 'Kim Long', 260: 'Bạch Kim', 270: 'Huyết Nguyệt', 280: 'Thiên Sứ', 290: 'Tinh Không', 300: 'Vĩnh Hằng' }
 for (let k = 0; k < 30; k++) FRAME_NAME[310 + k * 10] = SETS3_NAMES[k]
+/** Mã 901: đồ trong gói quà tân thủ, dùng được 7 ngày. */
+export const NEWBIE = 901
+FRAME_NAME[NEWBIE] = 'Tân Thủ'
 const ring = (r: number, w: number, stroke: string, extra = '') => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" ${extra}/>`
 /** Viền avatar bộ VIP 110–200 (mã 210–300): mỗi bộ một màu và một kiểu hoạ tiết riêng. */
 const SET2: Record<number, { c: string[]; m: string }> = {
@@ -214,6 +217,10 @@ export function frameSvg(code: number) {
     case 180: body = ring(44, 4, '#fff2b8') + P(9, 46).map(([x, y]) => `<g fill="#fff"><circle cx="${x}" cy="${y}" r="4"/><circle cx="${x - 3.6}" cy="${y + 1.4}" r="2.8"/><circle cx="${x + 3.6}" cy="${y + 1.4}" r="2.8"/></g>`).join('') + [0, 1].map((m) => `<path d="M6 50c-8-10-6-22 4-26-2 8 0 14 6 18" fill="#fff2b8" stroke="#e0a42c" ${m ? 'transform="translate(100 0) scale(-1 1)"' : ''}/>`).join(''); break
     case 190: spin = `<path d="M50 4a46 46 0 0 1 0 92a23 23 0 0 1 0-46a23 23 0 0 0 0-46Z" fill="#14031f" stroke="#ff2e63" stroke-width="2" opacity=".55"/><circle cx="50" cy="27" r="4" fill="#fff"/><circle cx="50" cy="73" r="4" fill="#14031f" stroke="#fff"/>`; body = ring(46, 3, '#ff2e63') + ring(42, 1.5, '#fff'); break
     case 200: defs = grad('f200', ['#ff2e63', '#ffd56a', '#7ee2a8', '#6fb6ff', '#d78bff', '#ff2e63']); spin = Array.from({ length: 36 }, (_, i) => `<path d="M50 -3l1.4 8h-2.8Z" fill="${['#ff2e63', '#ffd56a', '#7ee2a8', '#6fb6ff', '#d78bff', '#fff'][i % 6]}" transform="rotate(${i * 10} 50 50)"/>`).join('') + P(8, 50).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join(''); body = ring(44, 7, 'url(#f200)') + ring(39, 2, '#fff') + P(12, 44).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#fff" stroke="#ff2e63" stroke-width=".8"/>`).join('') + `<text x="50" y="12" text-anchor="middle" font-size="19">👑</text>`; break
+    case 901: defs = grad('f901', ['#d8ffb0', '#2fa84a', '#0e6a3a']); body = ring(45, 5, 'url(#f901)') + ring(45, 5, '#ffffff', 'stroke-dasharray="1 7" opacity=".7"')
+      + P(6, 45, -Math.PI / 2 + Math.PI / 6).map(([x, y], i) => `<g transform="rotate(${i * 60 + 30} ${x} ${y})"><ellipse cx="${x - 3}" cy="${y}" rx="4.4" ry="2.2" fill="#7ee26a"/><ellipse cx="${x + 3}" cy="${y}" rx="4.4" ry="2.2" fill="#3ab04a"/></g>`).join('')
+      + `<path d="M28 88h44l-4 6h-36Z" fill="#ffd56a" stroke="#8a5a10" stroke-width="1"/><text x="50" y="93" text-anchor="middle" font-size="7.5" font-weight="900" fill="#5a3a00">TÂN THỦ</text><text x="50" y="12" text-anchor="middle" font-size="13">🌱</text>`
+      spin = P(10, 49).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.4 : 2}" fill="${i % 2 ? '#fff' : '#ffd56a'}"/>`).join(''); break
     default: { const f = frame2(code); if (!f) return ''; defs = f.defs; body = f.body; spin = f.spin }
   }
   return `<svg viewBox="-6 -6 112 112" width="100%" height="100%" style="position:absolute;inset:-6%;width:112%;height:112%;overflow:visible" aria-hidden="true"><defs>${defs}</defs>${spin ? `<g class="charm-spin" style="transform-origin:50px 50px">${spin}</g>` : ''}${body}</svg>`
@@ -223,6 +230,7 @@ export function frameSvg(code: number) {
 export interface BubbleSkin { name: string; style: CSSProperties; icon: string; cls?: string }
 export const BUBBLE: Record<number, BubbleSkin> = {
   0: { name: 'Mặc định', style: { background: '#0004' }, icon: '' },
+  901: { name: 'Tân Thủ (7 ngày)', style: { background: 'radial-gradient(circle at 10px 50%,#d8ffb055 3px,#0000 4px) 0 0/18px 100%, linear-gradient(90deg,#1f8a4a,#0e4a2a)', boxShadow: 'inset 0 0 0 1.5px #a8f08a, 0 0 10px #7ee26a55', borderRadius: '18px 18px 18px 6px' }, icon: '🌱' },
   2: { name: 'Hoa Đào', style: { background: 'radial-gradient(circle at 8px 8px,#ffb3c755 2px,#0000 3px) 0 0/14px 14px, linear-gradient(90deg,#ffb3c733,#0006)', boxShadow: 'inset 0 0 0 1.5px #ffb3c7' }, icon: '🌸' },
   5: { name: 'Hổ Phách', style: { background: 'linear-gradient(90deg,#b4560f88,#3a1a04cc)', boxShadow: 'inset 0 0 0 1.5px #ffc27a, inset 0 -6px 10px #ffc27a33', borderRadius: '6px 16px 16px 16px' }, icon: '🔶' },
   7: { name: 'Phượng Hoàng', style: { background: 'linear-gradient(90deg,#c8102e99,#4e0912cc)', boxShadow: 'inset 0 0 0 2px #ff9a8a, 0 0 12px #ff4d6d66', borderRadius: '18px 4px 18px 18px' }, icon: '🔥' },

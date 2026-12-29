@@ -2,6 +2,14 @@
 // chấm bài Xì tố, tỉ lệ ra kết quả, trừ cộng xu, gửi trùng, không đủ xu, hai lệnh cùng lúc, Jackpot.
 // Chạy: node tests/minigames-db.mjs
 import pg from 'pg'
+
+// Thang xu mới (0068_econ_scale.sql): cùng công thức với src/lib/econ.ts.
+const sqx = (x) => (x <= 0 ? 0 : 1000 * Math.pow(x / 10000, 0.62))
+const px = (x) => { const y = sqx(x), d = Math.pow(10, Math.floor(Math.log10(y)) - (y < 1e6 ? 1 : 3)); return Math.floor(y / d + 0.5) * d }
+const pt = (x) => Math.floor(sqx(x))
+const vipOld = (n) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + Math.round((n - 20) * 1905 / 80) * 1e9 : n <= 200 ? 2000e9 + 50e9 * (n - 100) : 7000e9 + 200e9 * (n - 200))
+const vipP = (n) => px(vipOld(n))
+
 const URL = process.env.DB_URL ?? 'postgres://postgres@127.0.0.1:54329/loto'
 let pass = 0, fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m) } else { fail++; console.log('  ✗', m) } }
@@ -319,12 +327,12 @@ console.log('Bạn bè và quà')
   const g = (await q(`select public.send_gift($1, $2, 'phao', 5) r`, [gid, b]))[0].r
   await q(`select public.send_gift($1, $2, 'phao', 5)`, [gid, b])
   const xb = Number((await q(`select xu from public.wallets where user_id = $1`, [b]))[0].xu)
-  ok(g.paid === 2500000 && g.xu === 500000 && xb === 1000 + g.amount && g.pct >= 1 && g.pct <= 500, `tặng 5 Pháo hoa: trả 2.500.000 xu, người nhận được ${g.pct}% (${g.amount}), gửi lại không trừ hai lần`)
+  ok(g.paid === 5 * px(5e5) && g.xu === 3000000 - 5 * px(5e5) && xb === 1000 + g.amount && g.pct >= 1 && g.pct <= 500, `tặng 5 Pháo hoa: trả ${5 * px(5e5)} xu, người nhận được ${g.pct}% (${g.amount}), gửi lại không trừ hai lần`)
   ok(/BAD_ITEM/.test((await call(db, `select public.send_gift($1, $2, 'xyz', 1)`, [uuid(), b])).err ?? ''), 'món quà không có thì báo lỗi')
-  ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.floor(500000 * x / 100), 0),
+  ok(g.pcts.length === 5 && new Set(g.pcts).size === 5 && g.pcts.every((x) => x >= 1 && x <= 500) && g.amount === g.pcts.reduce((t, x) => t + Math.max(1, Math.floor(px(5e5) * x / 100)), 0),
     `mỗi món nổ một tỉ lệ riêng, không trùng nhau (${g.pcts.join(', ')}%), tổng xu đúng bằng cộng từng món`)
   const cat = (await q(`select count(*)::int n, min(price)::bigint lo, max(price)::bigint hi from mg.gift_items`))[0]
-  ok(cat.n === 598 && Number(cat.lo) === 10000 && Number(cat.hi) === 50000000000000, '101 món quà thường (có Sao Tân Binh) và 497 quà VIP (tới 50.000 tỷ)')
+  ok(cat.n === 598 && Number(cat.lo) === 1000 && Number(cat.hi) === px(5e13), `101 món quà thường (có Sao Tân Binh) và 497 quà VIP, giá thang mới 1.000 tới ${px(5e13)}`)
   const avgK = async (k) => Number((await q(`select avg(x)::float a from (select unnest(mg.gift_pcts(1, $1)) x from generate_series(1, 3000)) z`, [k]))[0].a)
   const a1 = await avgK(0), a5 = await avgK(3)
   const mid = Number((await q(`select avg((x between 50 and 99)::int)::float m from (select unnest(mg.gift_pcts(1, 3)) x from generate_series(1, 3000)) z`))[0].m)
@@ -332,11 +340,11 @@ console.log('Bạn bè và quà')
   await q(`update public.wallets set xu = 10000000 where user_id = $1`, [a])
   const sg = (await q(`select public.send_gift($1, $2, 'thantai', 1) r`, [uuid(), a]))[0].r
   const xa = Number((await q(`select xu from public.wallets where user_id = $1`, [a]))[0].xu)
-  ok(sg.self && xa === 10000000 - 10000000 + sg.amount && sg.xu === xa, `tự tặng mình Hũ thần tài: trả 10.000.000, nhận lại ${sg.pct}% (ví ${xa})`)
+  ok(sg.self && xa === 10000000 - px(1e7) + sg.amount && sg.xu === xa, `tự tặng mình Hũ thần tài: trả ${px(1e7)}, nhận lại ${sg.pct}% (ví ${xa})`)
   const cb = (await q(`select public.profile_get($1) r`, [b]))[0].r.style, ca = (await q(`select public.profile_get($1) r`, [a]))[0].r.style
-  ok(Number(cb.pts) === 500000 && cb.lv === 0, `người nhận 5 Pháo hoa được 500.000 điểm quyến rũ, cấp ${cb.lv}`)
-  ok(Number(ca.pts) === 2000000 && ca.lv === 0, `tự tặng Hũ thần tài cũng được 2.000.000 điểm, cấp ${ca.lv}`)
-  await q(`update mg.charm set points = 110000000000 where user_id = $1`, [a])
+  ok(Number(cb.pts) === Math.floor(5 * px(5e5) * 0.2) && cb.lv === 0, `người nhận 5 Pháo hoa được 20% giá quà thành điểm quyến rũ, cấp ${cb.lv}`)
+  ok(Number(ca.pts) === Math.floor(px(1e7) * 0.2) && ca.lv === 0, `tự tặng Hũ thần tài cũng được 20% giá quà thành điểm, cấp ${ca.lv}`)
+  await q(`update mg.charm set points = $2 where user_id = $1`, [a, pt(110e9)])
   ok((await q(`select public.profile_get($1) r`, [a]))[0].r.style.lv === 31, '110 tỷ điểm là cấp 31 trong 100 cấp')
   ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(6, 0, 0)`)).err ?? ''), 'chưa đủ cấp 51 thì không đeo được viền Kim Long')
   const ss = (await q(`select public.style_set(4, 2, 0) r`))[0].r
@@ -346,25 +354,25 @@ console.log('Bạn bè và quà')
   ok(wa.items.length === 1 && wa.items[0].item === 'thantai' && wa.recent[0].self, 'tường quà của mình có món tự tặng')
   ok(wb.items[0].item === 'phao' && Number(wb.items[0].n) === 5 && wb.recent[0].name === 'An', 'tường quà người nhận có 5 Pháo hoa của An')
   ok(/VIP_NEED/.test((await call(db, `select public.send_gift($1, $2, 'vip4', 1)`, [uuid(), a])).err ?? ''), 'chưa có VIP thì không tặng được quà VIP')
-  await q(`update public.wallets set xu = 6000000000 where user_id = $1`, [a])
+  await q(`update public.wallets set xu = $2 where user_id = $1`, [a, vipP(2) + 1000000])
   const vb = (await q(`select public.vip_buy(2) r`))[0].r
-  ok(vb.vip === 2 && Number(vb.xu) === 1000000000, 'mua VIP 2 trừ đúng 5 tỷ xu')
+  ok(vb.vip === 2 && Number(vb.xu) === 1000000, `mua VIP 2 trừ đúng ${vipP(2)} xu`)
   ok(/VIP_HAVE/.test((await call(db, `select public.vip_buy(1)`)).err ?? ''), 'không mua lại cấp thấp hơn')
-  await q(`update public.wallets set xu = 5000000000 where user_id = $1`, [a])
+  await q(`update public.wallets set xu = $2 where user_id = $1`, [a, vipP(3) - vipP(2)])
   const v3 = (await q(`select public.vip_buy(3) r`))[0].r
-  ok(v3.vip === 3 && Number(v3.xu) === 0, 'đang VIP 2 lên VIP 3 chỉ bù thêm 5 tỷ (10 tỷ trừ 5 tỷ)')
+  ok(v3.vip === 3 && Number(v3.xu) === 0, 'đang VIP 2 lên VIP 3 chỉ bù phần chênh lệch')
   await q(`update mg.vip set level = 2 where user_id = $1`, [a])
   ok(/STYLE_LOCKED/.test((await call(db, `select public.style_set(0, 103, 0)`)).err ?? ''), 'chưa VIP 3 thì không đeo khung chat VIP 3')
   const vs = (await q(`select public.style_set(102, 102, 0) r`))[0].r
   ok(vs.frame === 102 && vs.bubble === 102 && vs.vip === 2, 'VIP 2 đeo được viền và khung chat Lưu Ly')
   ok(/VIP_NEED/.test((await call(db, `select public.send_gift($1, $2, 'vip4', 1)`, [uuid(), a])).err ?? ''), 'VIP 2 chưa tặng được quà VIP 4')
-  ok(Number((await q(`select mg.vip_price(21) a, mg.vip_price(100) b`))[0].a) === 119000000000 && Number((await q(`select mg.vip_price(100) b`))[0].b) === 2000000000000, 'VIP 21 giá 119 tỷ, VIP 100 giá 2.000 tỷ')
-  ok((await q(`select mg.charm_lv(200000000000000000) l`))[0].l === 100, '200.000 tỷ điểm là cấp 100')
-  ok(Number((await q(`select mg.vip_price(200) v`))[0].v) === 7000000000000 && (await q(`select mg.charm_lv(5000000000000000000) l`))[0].l === 200, 'VIP 200 giá 7.000 tỷ, 5.000.000 tỷ điểm là quyến rũ cấp 200')
-  ok(Number((await q(`select mg.vip_price(500) v`))[0].v) === 67000000000000, 'VIP 500 giá 67.000 tỷ')
+  ok(Number((await q(`select mg.vip_price(21) a, mg.vip_price(100) b`))[0].a) === vipP(21) && Number((await q(`select mg.vip_price(100) b`))[0].b) === vipP(100), `VIP 21 giá ${vipP(21)}, VIP 100 giá ${vipP(100)}`)
+  ok((await q(`select mg.charm_lv($1) l`, [pt(2e17)]))[0].l === 100, 'mốc cấp 100 quy đổi đúng')
+  ok(Number((await q(`select mg.vip_price(200) v`))[0].v) === vipP(200) && (await q(`select mg.charm_lv($1) l`, [pt(5e18)]))[0].l === 200, `VIP 200 giá ${vipP(200)}, quyến rũ cấp 200 quy đổi đúng`)
+  ok(Number((await q(`select mg.vip_price(500) v`))[0].v) === vipP(500), `VIP 500 giá ${vipP(500)}`)
   await q(`insert into mg.vip (user_id, level) values ($1, 4) on conflict (user_id) do update set level = 4`, [a]); await q(`update public.wallets set xu = 100000000 where user_id = $1`, [a])
   const v4 = (await q(`select public.send_gift($1, $2, 'vip4', 1) r`, [uuid(), a]))[0].r
-  ok(v4.paid === 100000000 && v4.pct >= 1, `VIP 4 tặng được ${'Ấn Tín Kim Bài'}, nổ ${v4.pct}%`)
+  ok(v4.paid === px(1e8) && v4.pct >= 1, `VIP 4 tặng được ${'Ấn Tín Kim Bài'}, nổ ${v4.pct}%`)
   await q(`delete from mg.vip where user_id = $1`, [a]); await q(`update public.user_style set frame = 0, bubble = 0 where user_id = $1`, [a])
   const big = (await q(`select mg.gift_pcts(99) p`))[0].p
   ok(big.length === 99 && new Set(big).size === 99, 'tặng 99 món: 99 tỉ lệ nổ khác nhau')
@@ -409,7 +417,7 @@ console.log('Phòng trò chuyện')
   let okLuck = true, seenPct = new Set()
   for (let i = 0; i < 30; i++) {
     const r = (await q(`select public.room_gift($1, $2, $3, 'mai', 1) r`, [uuid(), rid, b]))[0].r
-    if (r.paid !== 10000 || r.pct < 1 || r.pct > 500 || r.amount !== Math.max(1, Math.floor(10000 * r.pct / 100))) okLuck = false
+    if (r.paid !== 1000 || r.pct < 1 || r.pct > 500 || r.amount !== Math.max(1, Math.floor(1000 * r.pct / 100))) okLuck = false
     seenPct.add(r.pct)
   }
   ok(okLuck && seenPct.size > 15, `quà hên xui: trả đúng giá, người nhận được 1%–500% (${[...seenPct].slice(0, 6).join(', ')}…)`)

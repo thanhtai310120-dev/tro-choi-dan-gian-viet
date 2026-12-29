@@ -3,6 +3,7 @@
  * Năm món có hình vẽ riêng (mai, banh, lixi, phao, rong); các món còn lại vẽ bằng biểu tượng trong khung theo hạng.
  */
 import { VIP_GIFTS } from './vip'
+import { px } from '../lib/econ'
 
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6
 export interface GiftItem { k: string; name: string; price: number; e: string; vip?: number }
@@ -112,9 +113,12 @@ export const GIFTS: GiftItem[] = [
   { k: 'thiencung', name: 'Thiên cung', price: 2_000_000_000, e: '⛩️' },
   { k: 'vutru', name: 'Vạn tinh tú', price: 2_000_000_000, e: '🌟' },
 ]
+// Thang xu mới: đổi giá theo đường cong chung (khớp máy chủ).
+for (const g of [NEWBIE_GIFT, ...GIFTS]) g.price = px(g.price)
 /** Tra cứu mọi món (kể cả quà VIP; quà VIP không nằm trong danh sách thường). */
 export const GIFT = Object.fromEntries([[NEWBIE_GIFT.k, NEWBIE_GIFT], ...GIFTS.map((g) => [g.k, g]), ...VIP_GIFTS.map((g) => [g.k, { k: g.k, name: g.name, price: g.price, e: g.glyph, vip: g.n }])]) as Record<string, GiftItem>
-export const tierOf = (price: number): Tier => (price >= 1e9 ? 6 : price >= 12_000_000 ? 5 : price >= 4_000_000 ? 4 : price >= 600_000 ? 3 : price >= 60_000 ? 2 : 1)
+const TIER_AT = [1e9, 12_000_000, 4_000_000, 600_000, 60_000].map(px)
+export const tierOf = (price: number): Tier => (price >= TIER_AT[0] ? 6 : price >= TIER_AT[1] ? 5 : price >= TIER_AT[2] ? 4 : price >= TIER_AT[3] ? 3 : price >= TIER_AT[4] ? 2 : 1)
 export const TIER_NAME: Record<Tier, string> = { 1: 'Bình dân', 2: 'Sang', 3: 'Quý', 4: 'Huyền thoại', 5: 'Thần thoại', 6: 'Chí tôn' }
 export const priceLabel = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN')} tỷ` : n >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN')}M` : `${n / 1e3}K`)
 

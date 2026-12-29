@@ -1,9 +1,12 @@
-/** Cấp phòng trò chuyện: điểm quyến rũ của mọi món quà tặng trong phòng cộng dồn. Cấp 1 từ 2 tỷ, tới cấp 10 mỗi cấp thêm 50 tỷ (452 tỷ), từ cấp 11 mỗi cấp thêm 500 tỷ, tối đa cấp 100 (45.452 tỷ). */
+/** Cấp phòng trò chuyện: điểm quyến rũ của mọi món quà tặng trong phòng cộng dồn. Cấp 1 từ khoảng 1,9 triệu điểm, cấp 10 khoảng 55 triệu, cấp 100 khoảng 970 triệu, tối đa cấp 1000. */
+import { pt } from '../lib/econ'
 const fmt = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ` : Math.round(n).toLocaleString('vi-VN'))
 
 export const ROOM_MAX = 1000
-export const roomNeed = (lv: number) => (lv <= 10 ? 2e9 + (lv - 1) * 50e9 : lv <= 100 ? 452e9 + (lv - 10) * 500e9 : 45452e9 + (lv - 100) * 10000e9)
-export const roomLv = (p = 0) => (p < 2e9 ? 0 : p < 452e9 ? 1 + Math.floor((p - 2e9) / 50e9) : p < 45452e9 ? 10 + Math.floor((p - 452e9) / 500e9) : Math.min(ROOM_MAX, 100 + Math.floor((p - 45452e9) / 10000e9)))
+const roomNeedOld = (lv: number) => (lv <= 10 ? 2e9 + (lv - 1) * 50e9 : lv <= 100 ? 452e9 + (lv - 10) * 500e9 : 45452e9 + (lv - 100) * 10000e9)
+/** Điểm cần để lên cấp lv (thang xu mới, khớp mg.room_lv trên máy chủ). */
+export const roomNeed = (lv: number) => pt(roomNeedOld(lv))
+export const roomLv = (p = 0) => { let lo = 0, hi = ROOM_MAX; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (p >= roomNeed(m)) lo = m; else hi = m - 1 } return lo }
 const C = [['#8a6a4a', '#d8b48a'], ['#5f8a3a', '#b8e07a'], ['#2a8a6a', '#7ee2c4'], ['#2a6ad0', '#8ec2ff'], ['#6a3ad0', '#c4a2ff'],
   ['#b02a8a', '#ff9ae0'], ['#c8102e', '#ff8a8a'], ['#d0701a', '#ffd08a'], ['#b8860b', '#fff2b8'], ['#ff2e63', '#ffd56a']]
 const BAND = ['Thiên Tướng', 'Thiên Vương', 'Thần Tướng', 'Thần Vương', 'Thánh Giả', 'Thánh Vương', 'Đế Giả', 'Đại Đế', 'Vô Thượng']

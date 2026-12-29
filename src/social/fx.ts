@@ -4,7 +4,8 @@
  * Món càng đắt cảnh càng lớn và dài. Chỉ hiện món quà và tổng xu nhận được.
  */
 import { GIFTS } from './gifts'
-const tier = (p) => (p >= 1e9 ? 6 : p >= 12e6 ? 5 : p >= 4e6 ? 4 : p >= 6e5 ? 3 : p >= 6e4 ? 2 : 1)
+import { tierOf } from './gifts'
+const tier = (p) => tierOf(p)
 const BG=['dim','stars','rays','aurora','sunset','ocean','pink','nebula','fire','ice','jade','royal'];
 const ENTER=['pop','drop','flyLR','rocket','spiral','zoom','swing','rise','orbit','grow','flash','wave','flyRL','bounce3','tumble'];
 const PART=['coin','petal','heart','star','spark','confetti','emoji','bubble','snow','ember','note','diamond','leaf','ring','bolt'];

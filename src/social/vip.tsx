@@ -3,9 +3,11 @@
  * (mỗi mã một kiểu vẽ riêng, kể cả đồ của điểm quyến rũ). Mã đồ < 100 mở theo cấp quyến rũ, 100 + n mở khi có VIP n.
  */
 import type { CSSProperties } from 'react'
+import { px } from '../lib/econ'
 
 export const VIP_MAX = 500
-export const vipPrice = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + Math.round((n - 20) * 1905 / 80) * 1e9 : n <= 200 ? 2000e9 + 50e9 * (n - 100) : 7000e9 + 200e9 * (n - 200))
+const vipPriceOld = (n: number) => (n === 1 ? 1e9 : n <= 20 ? 5e9 * (n - 1) : n <= 100 ? 95e9 + Math.round((n - 20) * 1905 / 80) * 1e9 : n <= 200 ? 2000e9 + 50e9 * (n - 100) : 7000e9 + 200e9 * (n - 200))
+export const vipPrice = (n: number) => px(vipPriceOld(n))
 export const VIP_NAME: Record<number, string> = {
   1: 'Đồng Hành', 2: 'Lưu Ly', 3: 'Hoàng Bào', 4: 'Kim Bài', 5: 'Thất Tinh', 6: 'Ngự Giá', 7: 'Khải Hoàn', 8: 'Bảo Tháp', 9: 'Bồng Lai',
   10: 'Hoàng Kim', 11: 'Bạch Ngọc', 12: 'Hồng Liên', 13: 'Thanh Long', 14: 'Bạch Hổ', 15: 'Chu Tước', 16: 'Huyền Vũ', 17: 'Lân Ngọc', 18: 'Kim Phụng', 19: 'Cửu Long', 20: 'Chí Tôn',
@@ -53,6 +55,8 @@ for (const [n, , name] of MORE) VIP_NAME[n] = name.split(' ').slice(0, 2).join('
 /** Hình thật ở giữa huy chương (con vật, đồ vật, công trình…), mỗi quà VIP một hình riêng. */
 const PIC: Record<number, string> = {"4": "🏅", "5": "🎁", "6": "🛞", "7": "🌅", "8": "🔮", "9": "🏔️", "10": "🏆", "11": "🗝️", "12": "☸️", "13": "🦕", "14": "🐯", "15": "🦜", "16": "🐢", "17": "🦁", "18": "🦅", "19": "🪩", "20": "🍑", "21": "🏛️", "22": "🦌", "23": "💒", "24": "🪙", "25": "🍀", "26": "☁️", "27": "🌄", "28": "🎖️", "29": "🏠", "30": "🦪", "31": "🕊️", "32": "⛵", "33": "🌞", "34": "🎏", "35": "🤴", "36": "🗽", "37": "🐆", "38": "🌍", "39": "🗿", "40": "🐤", "41": "🐇", "42": "⭐", "43": "🦩", "44": "⚡", "45": "🌪️", "46": "🐦", "47": "🐳", "48": "🗻", "49": "🐬", "50": "🌺", "51": "🌷", "52": "🌻", "53": "🍁", "54": "⛄", "55": "🐂", "56": "💖", "57": "🤝", "58": "🎻", "59": "🦉", "60": "💌", "61": "🛡️", "62": "🎋", "63": "🐠", "64": "🏘️", "65": "🎊", "66": "🐷", "67": "🎐", "68": "🐏", "69": "🧨", "70": "🐕", "71": "🦖", "72": "🌲", "73": "🎇", "74": "🪅", "75": "🎀", "76": "👼", "77": "🏦", "78": "🦸", "79": "🦍", "80": "🐻", "81": "⚔️", "82": "🔆", "83": "🌙", "84": "🎪", "85": "🌇", "86": "🦊", "87": "🐊", "88": "🧘", "89": "☯️", "90": "💞", "91": "🧚", "92": "💘", "93": "💝", "94": "👸", "95": "🏞️", "96": "🌑", "97": "🌗", "98": "♾️", "99": "🧿", "100": "🔱"}
 for (const g of VIP_GIFTS) if (PIC[g.n]) g.glyph = PIC[g.n]
+// Thang xu mới: giá quà VIP và giá VIP đổi theo đường cong chung (khớp máy chủ).
+for (const g of VIP_GIFTS) g.price = px(g.price)
 // Mỗi mốc 10 cấp: huy chương bề thế hơn (khung lớn, hào quang hoặc vương miện).
 const DECADE: Record<number, [string, string, [string, string, string]]> = {
   30: ['sun12', 'rays', ['#eef2ff', '#4a5cff', '#0a0a3a']], 40: ['star8', 'rays', ['#fff3d6', '#ff9a3c', '#3a1a06']], 50: ['crystal', 'shards', ['#f0fbff', '#5fc8f0', '#063a5a']],

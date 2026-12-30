@@ -1,7 +1,7 @@
 -- Báo tài khoản mới sang Google Sheet "Tài khoản đăng ký" ngay khi có người đăng ký (pg_net gửi sau khi đăng ký xong, không làm chậm đăng ký).
 -- Địa chỉ ứng dụng web Apps Script và mã bí mật lưu trong mg.sheet_hook (đặt riêng trên máy chủ, không để trong mã nguồn).
 -- Chỉ gửi tên tài khoản, mã nhận xu và giờ đăng ký; không gửi mật khẩu hay thông tin khác.
-create extension if not exists pg_net with schema extensions;
+do $$ begin create extension if not exists pg_net with schema extensions; exception when others then raise notice 'pg_net không có ở máy này'; end $$;
 create table if not exists mg.sheet_hook (id int primary key default 1 check (id = 1), url text not null, secret text not null);
 alter table mg.sheet_hook enable row level security;
 

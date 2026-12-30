@@ -11,7 +11,7 @@ import { GROUP_NAME, judge, newTable, targets, type Table } from './rules'
 
 const RAIL = 30, COL = ['#fff', '#f4c21a', '#1d4fc4', '#d0202a', '#6a2aa8', '#f07a1a', '#1a8a4a', '#8a1a1a', '#111']
 const LEVELS = { de: 0.05, vua: 0.025, kho: 0.01 } as const
-const BETS = [0, 10000, 100000, 1000000, 10000000, 100000000]
+const BETS = [0, 5000, 10000, 20000, 50000]
 type Level = keyof typeof LEVELS
 
 export function BiA() {
@@ -115,7 +115,8 @@ export function BiA() {
         <section className="panel space-y-4 p-5">
           <p className="text-center text-5xl">🎱</p>
           <Segmented label="Độ khó của máy" value={level} onChange={setLevel} options={[{ v: 'de', t: 'Dễ' }, { v: 'vua', t: 'Vừa' }, { v: 'kho', t: 'Khó' }]} />
-          <div><p className="mb-1.5 text-sm font-semibold">Mức cược</p><div className="flex flex-wrap gap-2">{BETS.map((b) => <button key={b} onClick={() => setBet(b)} className={`btn btn-sm ${bet === b ? 'btn-gold' : 'btn-soft'}`}>{b ? vn(b) : 'Không cược'}</button>)}</div></div>
+          <div><p className="mb-1.5 text-sm font-semibold">Mức cược</p><div className="flex flex-wrap gap-2">{BETS.map((b) => <button key={b} onClick={() => setBet(b)} className={`btn btn-sm ${bet === b ? 'btn-gold' : 'btn-soft'}`}>{b ? vn(b) : 'Không cược'}</button>)}
+            <input inputMode="numeric" aria-label="Mức cược tự gõ" placeholder="Số khác" value={BETS.includes(bet) ? '' : String(bet)} onChange={(e) => setBet(Number(e.target.value.replace(/[^0-9]/g, '').slice(0, 13)) || 0)} className="field h-9 w-28 text-center text-sm font-extrabold" /></div></div>
           <p className="text-sm text-muted">Tiền cược được giữ khi vào bàn, thắng nhận lại gấp đôi, bỏ ngang coi như thua. Kéo ngược từ bi trắng như kéo ná, nhìn đường ngắm rồi thả tay để đánh. Bi đầu tiên vào lỗ quyết định bạn đánh bi trơn hay bi sọc. Dọn hết nhóm của mình rồi đưa bi 8 vào lỗ là thắng. Bi 8 rơi sớm hoặc rơi kèm bi trắng là thua.</p>
           <button className="btn btn-gold w-full" onClick={start}>Vào bàn</button>
         </section>

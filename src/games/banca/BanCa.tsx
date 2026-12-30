@@ -6,7 +6,7 @@ import { useWallet } from '../wallet'
 import { vn } from '../solo/daily'
 
 const LW = 1280, LH = 720, CAP = Number.MAX_SAFE_INTEGER, RTP = 0.95
-const BETS = [100, 500, 1000, 5000, 10000, 50000, 100000]
+const BETS = [100, 500, 1000, 5000, 10000, 20000, 50000]
 interface Kind { name: string; mult: number; r: number; speed: number; body?: string; fin?: string; stripes?: number; emoji?: string; w: number }
 const KINDS: Kind[] = [
   { name: 'Cá vàng', mult: 2, r: 20, speed: 1.6, body: '#ffb02a', fin: '#ffe08a', stripes: 0, w: 30 },

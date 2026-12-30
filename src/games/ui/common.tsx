@@ -56,7 +56,8 @@ export function SeatSwitch({ humans, me, names, setMe, done }: { humans?: number
 /** Chọn tiền cược ván này: gõ số tùy ý hoặc bấm nhanh. Không quá số xu đang có. */
 export function BetPicker({ chips, value, base, onBet, onReady, ready, busy }: { chips: number; value: number; base: number; onBet: (n: number) => void; onReady: () => void; ready: boolean; busy?: boolean }) {
   const max = Math.max(1, Math.min(chips, CARD_MAX_BET))
-  const quick = [...new Set([...[base, base * 2, base * 5, base * 10].filter((x) => x <= max).slice(0, 3), 100_000, 1_000_000, 10_000_000, 100_000_000].filter((x) => x <= max))].sort((a, b) => a - b)
+  // Nút chọn nhanh tối đa 50K; muốn cược cao hơn thì gõ số, bấm tăng hoặc Tất tay (không giới hạn).
+  const quick = [...new Set([base, 5000, 10000, 20000, 50000].filter((x) => x > 0 && x <= 50000 && x <= max))].sort((a, b) => a - b)
   if (ready) return <p className="grid min-h-12 place-items-center rounded-xl bg-[#2a0308e6] shadow-[inset_0_0_0_1px_#b8862f88] text-sm font-semibold">Đã chốt cược {value.toLocaleString('vi-VN')} xu, chờ người khác</p>
   return (
     <div className="space-y-2 rounded-2xl bg-[#2a0308e6] shadow-[inset_0_0_0_1px_#b8862f88] p-2">
